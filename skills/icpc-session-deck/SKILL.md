@@ -90,12 +90,13 @@ Map each piece of material to a slide type with this table:
 |---|---|---|
 | Outline topic heading | divider | `divider(section, "00", title, sub)` |
 | Explanation + code | concept: code left, notes right | `code()` + `rows()` |
+| Explanation, no code in the material | concept: the outline's words as numbered rows only | `rows()` |
 | Array / prefix sum / diff array drawing | cells, one row per state | `cells(..., { hi: [i] })` |
 | Step-by-step drawing | reveal, one click per step | `anim()` + `s.step = n` |
 | Right vs wrong approach | compare | `compare()` |
 | Function list / complexity list | table | `table()` |
 | "What is the output?" | question, answer in notes | `code()` + `s.addNotes()` |
-| Problem statement screenshot from the instructor | statement image on its own slide, as large as the safe box allows (keep aspect ratio); the example input/output goes on the next slide | `s.addImage({ path, x, y, w, h })` |
+| Problem statement screenshot from the instructor | statement image on its own slide, as large as the safe box allows (keep aspect ratio); the example input/output goes on the next slide. Statement and example in one image → crop it into two images just above the "Example" heading | `s.addImage({ path, x, y, w, h })` |
 | Problem given only as a link | problem name + link as text, no statement image; ask the user for a screenshot in the handoff | `s.addText()` |
 
 Every slide line must name its source in the material. A slide with no source is deleted.
@@ -124,6 +125,7 @@ Style rules:
 - Agenda `rows()` gap: `Math.min(1.0, 4.2 / items.length)`.
 - Yellow (`C.YEL`) only for the one thing to look at: the active cell, the key code line (`!` prefix).
 - Language: slides are in English. Use Arabic only where the instructor's material itself is Arabic text; then add `rtlMode: true, align: "right"` to that text box. Code, indices and URLs stay left-to-right.
+- Cover `foot`: always `"Season 2027"`, as in the starter.
 - Cover `lines`: at most 2 lines. If any line is longer than 16 characters, add `size: 50`.
 
 ## Step 5. Build

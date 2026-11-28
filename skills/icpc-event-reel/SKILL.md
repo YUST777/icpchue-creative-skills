@@ -42,7 +42,7 @@ Missing? Linux: `sudo apt install ffmpeg`, Node 22 via `nvm install 22`. macOS: 
 | Sections: label + which photos + subtitle | build from the user's brief; see Step 3 |
 | People names/titles, team counts | only if the user gave them |
 | Music file (mp3/m4a/wav) | none |
-| Output folder | `<photos folder>/../reel/` |
+| Output folder `OUT` | `<photos folder>_reel` (absolute path). Start every shell command with `OUT=/that/absolute/path` too. |
 
 ## Step 3. Write `reel.json`
 
@@ -50,7 +50,7 @@ Make `reel.json` next to the photos folder. Copy the shape of [example-reel.json
 
 - `intro_photo`: the widest crowd/hall photo. It also sits behind the title card.
 - `sections`: in the order things happened at the event. Each section is either
-  - photos: `{ "label": "...", "sub": "...", "photos": [...] }`. `label` ≤ 24 characters (shown in yellow capitals). `sub` ≤ 40 characters.
+  - photos: `{ "label": "...", "sub": "...", "photos": [...] }`. `label` ≤ 24 characters (shown in yellow capitals). `sub` ≤ 40 characters; no fact for it → `"sub": ""`.
   - a stat card: `{ "stat": "TOP 5", "sub": "Teams · ECPC 2026" }`. Put it right before the section it introduces. Words with digits turn yellow.
 - A photo is `"photos/x.jpg"`, or `{ "file": "photos/x.jpg", "sub": "Name · Title" }` for a photo of one named person, plus optional `"fit": true` and `"focus": 0.0–1.0` (see Step 4).
 - Which photos: the ones the user pointed at (by folder or by name, e.g. "dcc" → files with `dcc` in the name). More than 35 → keep the sharpest, drop near-duplicates.
@@ -65,10 +65,10 @@ No sections given by the user? Use this default order, only for photos that fit:
 ## Step 4. Check the framing
 
 ```bash
-~/.icpc-venv/bin/python "$SKILL/scripts/gen_reel.py" reel.json reel/project --check
+~/.icpc-venv/bin/python "$SKILL/scripts/gen_reel.py" reel.json "$OUT"/project --check
 ```
 
-Open `reel/project/crops.jpg`. Each tile is exactly what the reel shows. For each tile:
+Open `$OUT/project/crops.jpg`. Each tile is exactly what the reel shows. For each tile:
 
 | You see | Fix in `reel.json` |
 |---|---|
@@ -82,9 +82,9 @@ Rerun `--check` until every tile is fine.
 ## Step 5. Build and render
 
 ```bash
-~/.icpc-venv/bin/python "$SKILL/scripts/gen_reel.py" reel.json reel/project
-npm --prefix reel/project run render -- --output "$PWD/reel/reel_silent.mp4" --fps 30
-bash "$SKILL/scripts/finish.sh" reel/reel_silent.mp4 /path/to/music.mp3 reel/<event>-reel.mp4    # or: none
+~/.icpc-venv/bin/python "$SKILL/scripts/gen_reel.py" reel.json "$OUT"/project
+npm --prefix "$OUT"/project run render -- --output "$OUT/reel_silent.mp4" --fps 30
+bash "$SKILL/scripts/finish.sh" "$OUT"/reel_silent.mp4 /path/to/music.mp3 "$OUT"/<event>-reel.mp4    # or: none
 ```
 
 The first command prints the length. Render takes about 15 s of waiting per 1 s of reel. Ignore `HyperFrames skills out of date` messages. `finish.sh` must print `DONE`.
@@ -94,21 +94,21 @@ The first command prints the length. Render takes about 15 s of waiting per 1 s 
 ## Step 6. Check
 
 ```bash
-mkdir -p reel/check && for t in 0.5 2 4 8 12; do ffmpeg -nostdin -loglevel error -y -ss $t -i reel/<event>-reel.mp4 -frames:v 1 -vf scale=540:960 reel/check/t$t.png; done
-D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 reel/<event>-reel.mp4); ffmpeg -nostdin -loglevel error -y -ss $(python3 -c "print($D-1)") -i reel/<event>-reel.mp4 -frames:v 1 -vf scale=540:960 reel/check/end.png
+mkdir -p "$OUT"/check && for t in 0.5 2 4 8 12 16 20; do ffmpeg -nostdin -loglevel error -y -ss $t -i "$OUT"/<event>-reel.mp4 -frames:v 1 -vf scale=540:960 "$OUT"/check/t$t.png; done
+D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$OUT"/<event>-reel.mp4); ffmpeg -nostdin -loglevel error -y -ss $(python3 -c "print($D-1)") -i "$OUT"/<event>-reel.mp4 -frames:v 1 -vf scale=540:960 "$OUT"/check/end.png
 ```
 
-Open every image in `reel/check/`. All must be true:
+Open every image in `$OUT/check/` (times past the end make no image; that is fine). All must be true:
 
 - [ ] `t2.png`: title card, logo, "ICPC HUE", the title in yellow, place and date.
 - [ ] Photo frames: logos top-left and top-right, yellow label bottom-left, readable, not on a face.
 - [ ] Compare with [visual-examples.jpg](./references/visual-examples.jpg): same layout and colors.
 - [ ] `end.png`: logo, tagline, FOLLOW US icons, website.
-- [ ] Size 1080×1920, length as printed in Step 5: `ffprobe -v error -show_entries stream=width,height:format=duration -of csv=p=0 reel/<event>-reel.mp4`.
+- [ ] Size 1080×1920, length as printed in Step 5: `ffprobe -v error -show_entries stream=width,height:format=duration -of csv=p=0 "$OUT"/<event>-reel.mp4`.
 
 ## Step 7. Hand over
 
-Send `reel/<event>-reel.mp4`. Then, in short lines:
+Send `$OUT/<event>-reel.mp4`. Then, in short lines:
 1. Length and number of photos used.
 2. Names, titles or numbers you still need from the user, or "none".
 3. "No music" if none was given.

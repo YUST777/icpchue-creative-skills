@@ -35,10 +35,10 @@ Fonts and logos are bundled. Nothing else is needed.
 |---|---|
 | Photo file or folder | required: ask |
 | Output folder | `<input folder>_framed/` |
-| Use | social media → `--max-dim 1400`; print/archive → no `--max-dim` |
+| Use | Facebook, Instagram, WhatsApp, any social media, or not said → `--max-dim 1400`; print or archive → no `--max-dim` |
 | Badges | none (clean frame) |
 
-Badges given as a list in chat? Write them to `badges.csv` yourself:
+Badges given as a list in chat? Write them to `badges.csv` next to the input folder (not inside it):
 
 ```csv
 filename,badge_title,badge_sub
