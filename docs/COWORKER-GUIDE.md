@@ -37,3 +37,13 @@ What you get: `session_final.mp4`, the YouTube chapter list as text, and a list 
 Small change: "Use `icpc-lesson-video` in `edits/session06`. Rename chapter 3 to 'Prefix Sum' and re-render."
 
 [Video examples](../skills/icpc-lesson-video/references/visual-examples.png)
+
+## Event reel (like the Orientation Day reel)
+
+> Use `icpc-event-reel` on `event_photos/`. Event: "Orientation Day", Horus University – Egypt · 17.10.2026. Sections: the hall, the faculty speakers (Prof. Dr. Hossam El-Din Mostafa · Dean), the talks, TOP 5 teams ECPC 2026, 16 teams certificates, group photo last. Music: `music.mp3`.
+
+What to send: raw photos (not already framed), event title, place and date, the names and titles of people who speak, any numbers (top 5, 16 teams), and a music file.
+
+What you get: a 1080×1920 MP4, 30–60 s, and a list of names or numbers still missing.
+
+[Reel frames](../skills/icpc-event-reel/references/visual-examples.jpg)

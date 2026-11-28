@@ -46,6 +46,8 @@ IMG_001.jpg,1ST PLACE,Team 2MA
 IMG_004.jpg,CERTIFICATES,ECPC 2026 Qualifications
 ```
 
+Badge text: `badge_title` exactly as the user wrote it (the script makes it capitals). `badge_sub`: the user's words with the first letter of each word capitalised (`team el5odr` → `Team El5odr`). The user names a photo loosely (`dcc winners`)? Use the one file whose name matches those words; if two or more match, ask.
+
 `filename` is the exact file name (or the name without extension). Leave both badge cells empty for a clean frame. Example: [batch-example.csv](./references/batch-example.csv).
 
 ## Step 3. Run

@@ -95,10 +95,16 @@ Map each piece of material to a slide type with this table:
 | Right vs wrong approach | compare | `compare()` |
 | Function list / complexity list | table | `table()` |
 | "What is the output?" | question, answer in notes | `code()` + `s.addNotes()` |
-| Problem statement screenshot from the instructor | the screenshot, cropped to the statement | `s.addImage({ path, x, y, w, h })` |
+| Problem statement screenshot from the instructor | statement image on its own slide, as large as the safe box allows (keep aspect ratio); the example input/output goes on the next slide | `s.addImage({ path, x, y, w, h })` |
 | Problem given only as a link | problem name + link as text, no statement image; ask the user for a screenshot in the handoff | `s.addText()` |
 
 Every slide line must name its source in the material. A slide with no source is deleted.
+
+Text on slides: the outline's own words, shortened. A formula or explanation not written in the material is not added; the instructor explains it live.
+
+Long code: at most 18 lines per slide at `size: 14`. More lines → split at the instructor's own `// step` comments or between functions, `· part 1 of 2` in the title.
+
+No session title or level given and the user does not answer: title = the outline's first topic line; level = `"?"`; list both under questions in the handoff.
 
 ## Step 4. Write the generator
 
@@ -114,7 +120,7 @@ Fill in `session-NN.js` from `slide-plan.md`. The starter already shows the cove
 Layout numbers, colors and every helper's arguments: [design-system.md](./references/design-system.md). Stay inside the safe box `x 0.60–12.73 in`, `y 2.40–7.00 in`.
 
 Style rules:
-- Slide whose main content is a code card → `frame("DARK", ...)` and `code(..., { fill: C.CARD2 })`. Every other slide → `frame("LIGHT", ...)`. Dividers, cover and closing are navy automatically.
+- Slide with only a code card (plus side notes) → `frame("DARK", ...)` and `code(..., { fill: C.CARD2 })`. Slide with cells, a table, a screenshot or a diagram (even with some code) → `frame("LIGHT", ...)`. Dividers, cover and closing are navy automatically.
 - Agenda `rows()` gap: `Math.min(1.0, 4.2 / items.length)`.
 - Yellow (`C.YEL`) only for the one thing to look at: the active cell, the key code line (`!` prefix).
 - Language: slides are in English. Use Arabic only where the instructor's material itself is Arabic text; then add `rtlMode: true, align: "right"` to that text box. Code, indices and URLs stay left-to-right.

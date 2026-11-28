@@ -1,0 +1,29 @@
+{
+  "title": "Orientation Day",
+  "place_date": "Horus University – Egypt · 17.10.2026",
+  "intro_photo": "photos/hall_01.jpg",
+  "photo_seconds": 1.5,
+  "music": "music.mp3",
+  "sections": [
+    { "label": "The hall was full", "sub": "Saturday · 17 October 2026",
+      "photos": ["photos/hall_02.jpg", "photos/hall_03.jpg", "photos/hall_04.jpg"] },
+    { "label": "Meet the family",
+      "photos": [
+        { "file": "photos/coach_fatma.jpg", "sub": "Eng. Fatma Magdy · Coach" },
+        { "file": "photos/community.jpg", "sub": "ICPC HUE Community" } ] },
+    { "label": "Words from our faculty",
+      "photos": [
+        { "file": "photos/dean.jpg", "sub": "Prof. Dr. Hossam El-Din Mostafa · Dean" },
+        { "file": "photos/vice_dean.jpg", "sub": "Dr. Shahenda Sarhan · Vice Dean" } ] },
+    { "label": "Problem solving & ICPC", "sub": "Our talks",
+      "photos": ["photos/talk_01.jpg", "photos/talk_02.jpg"] },
+    { "stat": "TOP 5", "sub": "Teams · ECPC 2026" },
+    { "label": "Top 5 teams", "sub": "ECPC 2026 Qualifications",
+      "photos": ["photos/team_1.jpg", "photos/team_2.jpg"] },
+    { "stat": "16 TEAMS", "sub": "Certificates · ECPC 2026" },
+    { "label": "Certificates", "sub": "16 teams · ECPC 2026",
+      "photos": ["photos/cert_01.jpg", "photos/cert_02.jpg"] },
+    { "label": "We are one family", "sub": "ICPC HUE · Horus University",
+      "photos": [ { "file": "photos/group.jpg", "fit": true } ] }
+  ]
+}

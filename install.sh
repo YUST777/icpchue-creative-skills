@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install all 3 ICPC HUE creative skills into your AI coding agent.
+# Install all 4 ICPC HUE creative skills into your AI coding agent.
 #
 # Usage:
 #   ./install.sh                  # installs globally for Antigravity (~/.gemini/config/skills)
@@ -11,7 +11,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SKILLS=(icpc-session-deck icpc-photo-frame icpc-lesson-video)
+SKILLS=(icpc-session-deck icpc-photo-frame icpc-lesson-video icpc-event-reel)
 
 install_to() {
   local target="$1"

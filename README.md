@@ -1,12 +1,13 @@
 # ICPC HUE Creative Skills
 
-One plugin, three skills for the ICPC HUE creative team. Each skill is a step-by-step procedure with its own scripts, fonts and logos, so the agent follows it without guessing.
+One plugin, four skills for the ICPC HUE creative team. Each skill is a step-by-step procedure with its own scripts, fonts and logos, so the agent follows it without guessing.
 
 | Job | Skill | You get |
 |---|---|---|
 | Slides for a training session | [`icpc-session-deck`](skills/icpc-session-deck/SKILL.md) | Editable 16:9 PowerPoint, click reveals, answers in speaker notes |
 | Blue frame on event photos | [`icpc-photo-frame`](skills/icpc-photo-frame/SKILL.md) | Framed photo or album, optional award badges |
 | Edit a recorded session | [`icpc-lesson-video`](skills/icpc-lesson-video/SKILL.md) | Clean 1080p MP4 + YouTube chapter list |
+| Event recap reel | [`icpc-event-reel`](skills/icpc-event-reel/SKILL.md) | 9:16 MP4 like the Orientation Day reel |
 
 ## Install
 
@@ -59,6 +60,7 @@ Each skill's Step 1 has the exact install commands. In short:
 | `icpc-session-deck` | Node.js 18+, LibreOffice, Poppler (`pdftoppm`), Python 3 + Pillow |
 | `icpc-photo-frame` | Python 3 + Pillow + NumPy |
 | `icpc-lesson-video` | FFmpeg (libx264, libvpx-vp9), Node.js 22+, Python 3 + Pillow, `faster-whisper` |
+| `icpc-event-reel` | FFmpeg, Node.js 22+, Python 3 + Pillow |
 
 ## Use
 
