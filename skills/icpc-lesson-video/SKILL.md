@@ -17,7 +17,7 @@ Follow these steps in order. `EDIT` is the work folder for this one recording.
 ## Golden rules
 
 1. **Never modify the source recording.** Link it, never move or re-encode it in place.
-2. **Keep recordings and transcripts on this machine.** Use a cloud service (Colab, an online API) only if the user said yes in chat.
+2. **Only two places run the work: this machine and the team's Google Colab** (through the `colab` CLI, Step 4b). Never upload the recording or its audio to any other online service or API.
 3. **Cut only what is listed in Step 4 as "cut".** When unsure, keep it.
 4. **Chapter titles come from what the instructor actually teaches** at that time, checked in the transcript.
 
@@ -27,8 +27,18 @@ Follow these steps in order. `EDIT` is the work folder for this one recording.
 ffmpeg -hide_banner -encoders | grep -E "libx264|libvpx-vp9"   # both must be listed
 node --version                                                  # must be v22 or newer
 python3 -m venv ~/.icpc-venv            # skip if ~/.icpc-venv already exists
-~/.icpc-venv/bin/pip install -q pillow numpy faster-whisper
+~/.icpc-venv/bin/pip install -q pillow numpy faster-whisper 'gdown>=6.5'
 ```
+
+Colab CLI (for the Whisper large-v3 transcript in Step 4b, Linux and macOS only):
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"   # where uv puts colab; add this line to every later shell that uses colab
+command -v colab || { command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh; ~/.local/bin/uv tool install google-colab-cli; }
+colab sessions        # "No active sessions found on server." or a list = signed in and ready
+```
+
+`colab sessions` fails with an auth, 401 or 403 error → the user must sign in once themselves: `colab readme`, section "Authentication". Until then use the local transcript in Step 4b. Never type the user's Google password.
 
 Missing? Linux: `sudo apt install ffmpeg` and Node 22 from nodejs.org or `nvm install 22`. macOS: `brew install ffmpeg node@22`. The first graphics render downloads HyperFrames and a headless Chrome through `npx`; it needs internet once.
 
@@ -36,10 +46,20 @@ Missing? Linux: `sudo apt install ffmpeg` and Node 22 from nodejs.org or `nvm in
 
 | Input | Default |
 |---|---|
-| Recording file | required: ask |
+| Recording file or Google Drive link | required: ask. A Drive link → download it first (below) |
 | Session number and title | ask, or read from the agenda/outline; neither → number from the file name or user's message, title = the main topic in the transcript, both listed under questions in the handoff |
 | Agenda / outline (optional) | used only as a hint for chapter names |
 | Parts the user wants kept or removed | none |
+
+Drive link: download it next to where the user keeps recordings (no folder named → `~/Videos/icpc-recordings`):
+
+```bash
+mkdir -p ~/Videos/icpc-recordings && cd ~/Videos/icpc-recordings
+~/.icpc-venv/bin/gdown "PASTE_THE_DRIVE_LINK" -O session-NN-raw.mp4      # the normal share link works as is
+ffprobe -v error -show_entries format=duration -of csv=p=0 session-NN-raw.mp4   # must print a length in seconds
+```
+
+It prints `Gdown can't`, `Cannot retrieve the public link` or `Access denied`, or `ffprobe` prints an error → the file is private. Ask the user to set the file to "Anyone with the link" in Drive, or to download it and give you the path. Never ask for their Google password.
 
 ## Step 3. Make the work folder
 
@@ -72,7 +92,25 @@ ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p
 
 Check: the crop must contain the whole shared screen and no participant tiles in all three frames. If the layout changes during the recording, tell the user which times differ and use the crop that fits the longest part.
 
-**4b. Transcript** (local):
+**4b. Transcript.** Make the small audio file first, then use Colab (A). Use local (B) only if `colab sessions` failed in Step 1 or A fails twice.
+
+```bash
+ffmpeg -nostdin -loglevel error -y -i session_raw.mp4 -vn -ac 1 -ar 16000 -b:a 32k audio16k.mp3
+```
+
+**A. Colab, Whisper large-v3 on a free T4 GPU** (about 15 min per hour of recording):
+
+```bash
+colab new -s icpc-whisper --gpu T4 || colab new -s icpc-whisper
+colab upload -s icpc-whisper audio16k.mp3 /content/audio16k.mp3
+colab exec -s icpc-whisper --timeout 14400 -f "$SKILL/scripts/transcribe_colab.py" 2>&1 | tail -3
+colab download -s icpc-whisper /content/transcript.txt transcript.txt
+colab stop -s icpc-whisper
+```
+
+The `exec` line must end with `TRANSCRIPT_DONE`; it prints `device: Tesla T4` (GPU) or `device: CPU (slow)` (no free GPU: still works, about 4x slower). Always run `colab stop`, even after an error. Ignore `A new version of Colab CLI is available`. Run the `exec` line in the background and do 4c meanwhile.
+
+**B. Local** (no Colab). The first run downloads the Whisper medium model, about 1.5 GB, once; it is not stuck. It takes about as long as the recording on a laptop CPU:
 
 ```bash
 ffmpeg -nostdin -loglevel error -y -i session_raw.mp4 -vn -ac 1 -ar 16000 -f f32le audio16k.raw
@@ -88,7 +126,7 @@ with open("transcript.txt", "w") as f:
 EOF
 ```
 
-It takes about as long as the recording on a laptop CPU. Run it in the background and do 4c meanwhile.
+Both write `transcript.txt` in the same format: `start end text`, one line per sentence. Run B in the background and do 4c meanwhile.
 
 **4c. Silences:**
 
@@ -139,6 +177,8 @@ ffmpeg -nostdin -loglevel error -y -ss 11.5 -i out/cards.mp4 -frames:v 1 check_c
 
 Check `check_card.png`: Arabic letters joined (not separated), no text cut off. If text is cut off, shorten that title in `plan.py` and rerun this step.
 
+**Optional: Audacity cleanup.** Only when the user asks for Audacity and tools named `mcp__audacity__*` are available in this session (Audacity open with its MCP connected). After `audio.sh`: import `audio/clean.wav` (absolute path) into a new Audacity project, run noise reduction on the whole track, normalize to -1 dB peak, export as 48 kHz mono WAV to `audio/clean_audacity.wav`. Listen-check it by reading its loudness: `ffmpeg -nostdin -i audio/clean_audacity.wav -af ebur128 -f null - 2>&1 | tail -12` (Integrated about -16 LUFS). Then `mv audio/clean_audacity.wav audio/clean.wav`. No Audacity tools → keep the `audio.sh` result; it is the standard cleanup.
+
 ## Step 6. Preview one part, then render
 
 ```bash
@@ -187,4 +227,4 @@ Send `out/session_final.mp4` and the text of `out/chapters.txt` (paste it into t
 | Audio only | rerun `audio.sh`, `rm -rf out/work`, Step 6 |
 | Chapter list only | `~/.icpc-venv/bin/python plan.py`, or read `out/chapters.txt` after Step 6 |
 
-References: [rendering.md](./references/rendering.md) (tool details), [design-system.md](./references/design-system.md) (colors, fonts, motion), [visual-examples.png](./references/visual-examples.png). [transcribe_colab.py](./scripts/transcribe_colab.py) is the cloud alternative to 4b, only with the user's OK.
+References: [rendering.md](./references/rendering.md) (tool details), [design-system.md](./references/design-system.md) (colors, fonts, motion), [visual-examples.png](./references/visual-examples.png). [transcribe_colab.py](./scripts/transcribe_colab.py) runs on the Colab VM in Step 4b A; never run it locally.

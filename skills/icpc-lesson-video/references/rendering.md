@@ -22,7 +22,7 @@ Replace the example values in [plan.py](../scripts/plan.py) with the actual reco
 
 For a 1280×720 Meet recording whose screen share actually occupies `x=0, y=90, w=960, h=540`, use `CROP = "crop=960:540:0:90"`. Confirm that rectangle in sampled frames. Use `CROP = None` for a clean 16:9 source. The assembler scales its input area to 1920×1080. For another aspect ratio or a changing layout, adapt the per-section framing or pad to 16:9 before assembly to preserve proportions and maintain sync.
 
-`silencedetect` can suggest cut candidates. Review them against the lesson. The [Colab transcription helper](../scripts/transcribe_colab.py) is an optional tool when cloud processing is approved.
+`silencedetect` can suggest cut candidates. Review them against the lesson. The transcript comes from Whisper large-v3 on Colab ([transcribe_colab.py](../scripts/transcribe_colab.py), SKILL.md Step 4b A) or, without Colab, faster-whisper medium locally (4b B).
 
 ```bash
 ffmpeg -ss 300 -i session_raw.mp4 -frames:v 1 frame.png

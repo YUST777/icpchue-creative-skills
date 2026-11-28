@@ -59,7 +59,7 @@ Each skill's Step 1 has the exact install commands. In short:
 |---|---|
 | `icpc-session-deck` | Node.js 18+, LibreOffice, Poppler (`pdftoppm`), Python 3 + Pillow |
 | `icpc-photo-frame` | Python 3 + Pillow + NumPy |
-| `icpc-lesson-video` | FFmpeg (libx264, libvpx-vp9), Node.js 22+, Python 3 + Pillow, `faster-whisper` |
+| `icpc-lesson-video` | FFmpeg (libx264, libvpx-vp9), Node.js 22+, Python 3 + Pillow, `faster-whisper`, `gdown`; Colab CLI (`google-colab-cli`) for the large-v3 transcript |
 | `icpc-event-reel` | FFmpeg, Node.js 22+, Python 3 + Pillow |
 
 ## Use

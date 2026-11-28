@@ -1,37 +1,20 @@
-import whisper
-import json
-import torch
+# Runs ON the Colab VM (sent with `colab exec -f`). Transcribes /content/audio16k.mp3 with
+# Whisper large-v3 and writes /content/transcript.txt in the same format as the local Step 4b:
+#   "   start      end text"   (seconds, one line per segment)
+# Uses openai-whisper on Colab's own torch: faster-whisper fails there (PyAV and libcublas.so.12 errors).
+import subprocess, sys
 
-print("CUDA available:", torch.cuda.is_available())
-if torch.cuda.is_available():
-    print("Device name:", torch.cuda.get_device_name(0))
+subprocess.run([sys.executable, "-m", "pip", "install", "-q", "openai-whisper"], check=True)
 
-print("Loading whisper large-v3 model...")
-model = whisper.load_model("large-v3", device="cuda" if torch.cuda.is_available() else "cpu")
+import torch, whisper
 
-audio_file = "/content/audio_16k.mp3"
-print(f"Starting transcription of {audio_file}...")
-result = model.transcribe(
-    audio_file,
-    language="ar",
-    verbose=False,
-    beam_size=5,
-    temperature=0.0
-)
+gpu = torch.cuda.is_available()
+print("device:", torch.cuda.get_device_name(0) if gpu else "CPU (slow)")
+model = whisper.load_model("large-v3", device="cuda" if gpu else "cpu")
+result = model.transcribe("/content/audio16k.mp3", fp16=gpu, temperature=0.0, condition_on_previous_text=False)
 
-segments = result.get("segments", [])
-print(f"Transcription complete! Got {len(segments)} segments. Saving files...")
-
-with open("/content/transcript.json", "w", encoding="utf-8") as f:
-    json.dump(segments, f, ensure_ascii=False, indent=2)
-
+segs = result["segments"]
 with open("/content/transcript.txt", "w", encoding="utf-8") as f:
-    for s in segments:
-        t0 = s.get("start", 0.0)
-        t1 = s.get("end", 0.0)
-        h0, m0, s0 = int(t0 // 3600), int((t0 % 3600) // 60), int(t0 % 60)
-        h1, m1, s1 = int(t1 // 3600), int((t1 % 3600) // 60), int(t1 % 60)
-        time_str = f"{h0}:{m0:02d}:{s0:02d} -> {h1}:{m1:02d}:{s1:02d}" if h0 > 0 or h1 > 0 else f"{m0:02d}:{s0:02d} -> {m1:02d}:{s1:02d}"
-        f.write(f"[{time_str}] {s.get('text', '').strip()}\n")
-
-print("Saved /content/transcript.json and /content/transcript.txt successfully!")
+    for s in segs:
+        f.write(f"{s['start']:8.1f} {s['end']:8.1f} {s['text'].strip()}\n")
+print(f"language {result['language']}, {len(segs)} lines, TRANSCRIPT_DONE")

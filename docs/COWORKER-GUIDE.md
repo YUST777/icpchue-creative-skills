@@ -28,9 +28,11 @@ What you get: framed copies (originals untouched) and a list of anything skipped
 
 ## Full session video
 
-> Use `icpc-lesson-video` to edit `session_raw.mp4`. Session #06, "Time Complexity & Ad-hoc". The agenda is in `outline.md`.
+> Use `icpc-lesson-video` to edit this recording: https://drive.google.com/file/d/XXXX/view. Session #06, "Time Complexity & Ad-hoc". The agenda is in `outline.md`.
 
-What to send: the recording, session number and title, the agenda if you have it, and any part you want kept or removed.
+What to send: the recording (a file path, or a Drive link set to "Anyone with the link"), session number and title, the agenda if you have it, and any part you want kept or removed.
+
+Once per computer: sign in to the Colab CLI (`colab sessions` must work; see `colab readme`, "Authentication"). The agent transcribes on Colab's free GPU with Whisper large-v3. Without Colab it transcribes on the laptop, slower.
 
 What you get: `session_final.mp4`, the YouTube chapter list as text, and a list of moments the agent kept because it was unsure. Watch the cuts it lists before uploading.
 
