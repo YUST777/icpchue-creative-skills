@@ -140,6 +140,8 @@ def frame_image(
     W, H = im.size
     # Adaptive scale unit matching both landscape (3:2 / 16:9) & portrait (9:16 / 2:3)
     u = min(0.065 * H, 0.058 * W)
+    if H > 1.15 * W:  # portrait: width-bound unit makes logos too small on phones, so 1.4x
+        u *= 1.4
 
     # 1. Top & bottom Royal Deep Blue (#0A3396) gradient scrims
     scrim = np.zeros((H, W, 4), dtype=np.uint8)

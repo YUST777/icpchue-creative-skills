@@ -38,6 +38,7 @@ To keep proportions identical across **Landscape (`3:2`, `16:9`)**, **Portrait (
 
 ```text
 u = min(0.065 * H, 0.058 * W)
+if H > 1.15 * W: u *= 1.4   # portrait photos (e.g. 1080x1920): logos 1.4x bigger, approved Nov 2026
 ```
 
 | Dimension | Formula | Landscape (`1400×933`) | Portrait (`787×1400`) |
