@@ -10,10 +10,13 @@ import plan
 
 HERE = Path(__file__).parent
 N = len(plan.PARTS)
-GSAP = '<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>'
+GSAP = '<script src="assets/gsap.min.js"></script>'
 
 BASE_CSS = """
 @font-face{font-family:'Noto Kufi Arabic';src:url('assets/fonts/NotoKufiArabic-Bold.ttf');font-weight:700}
+@font-face{font-family:'Inter';src:url('assets/fonts/Inter-600.woff2');font-weight:600}
+@font-face{font-family:'Inter';src:url('assets/fonts/Inter-700.woff2');font-weight:700}
+@font-face{font-family:'Inter';src:url('assets/fonts/Inter-800.woff2');font-weight:800}
 :root{--ground:#06152B;--surface:#0B2A55;--blue:#1F65A4;--sky:#5AB0FF;--ink:#F4F8FF;--muted:#9DB6D6}
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{width:1920px;height:1080px;overflow:hidden;font-family:'Inter',sans-serif;color:var(--ink)}

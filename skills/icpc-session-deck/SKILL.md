@@ -25,6 +25,18 @@ command -v libreoffice soffice pdftoppm python3
 python3 -c "import PIL"
 ```
 
+Install the slide font **Noto Sans** (bundled in `$SKILL/assets/fonts/`), or slides render in a fallback font:
+
+```bash
+# Linux
+mkdir -p ~/.local/share/fonts && cp "$SKILL"/assets/fonts/*.ttf ~/.local/share/fonts/ && fc-cache -f
+# macOS
+cp "$SKILL"/assets/fonts/*.ttf ~/Library/Fonts/
+# Windows: right-click each .ttf in assets/fonts -> Install for all users
+```
+
+The instructor's PC needs Noto Sans too. If it is missing there, send the two `.ttf` files with the deck.
+
 Missing tool? Linux: `sudo apt install libreoffice poppler-utils && pip install pillow`. macOS: `brew install --cask libreoffice && brew install poppler && pip3 install pillow`. Node.js 18+ is required.
 
 ## Step 2. Collect inputs
