@@ -156,8 +156,8 @@ if [ "$OS" = linux ]; then
     ok "Audacity $AUD_VER in $AUD_DIR (start it with: audacity3)"
     libs=$(LD_LIBRARY_PATH="$AUD_DIR/lib:$AUD_DIR/usr/lib" ldd "$AUD_DIR/bin/audacity" 2>/dev/null | awk '/not found/{print $1}' | sort -u | tr '\n' ' ')
     if [ -n "$libs" ]; then
-      apt_libs="libgtk-3-0t64 libasound2t64 libsm6 libxkbcommon-x11-0 libnss3 libgbm1 libegl1"
-      grep -q 'VERSION_ID="2[0-3]' /etc/os-release 2>/dev/null && apt_libs="libgtk-3-0 libasound2 libsm6 libxkbcommon-x11-0 libnss3 libgbm1 libegl1"
+      apt_libs="libportaudio2 libgtk-3-0t64 libasound2t64 libsm6 libxkbcommon-x11-0 libnss3 libgbm1 libegl1"
+      grep -q 'VERSION_ID="2[0-3]' /etc/os-release 2>/dev/null && apt_libs="libportaudio2 libgtk-3-0 libasound2 libsm6 libxkbcommon-x11-0 libnss3 libgbm1 libegl1"
       if [ -z "$SUDO" ] || sudo -n true 2>/dev/null; then
         $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq $apt_libs >/dev/null 2>&1
       fi
