@@ -37,7 +37,7 @@ Missing? Linux: `sudo apt install ffmpeg` and Node 22 from nodejs.org or `nvm in
 | Input | Default |
 |---|---|
 | Recording file | required: ask |
-| Session number and title | ask, or read from the agenda/outline |
+| Session number and title | ask, or read from the agenda/outline; neither → number from the file name or user's message, title = the main topic in the transcript, both listed under questions in the handoff |
 | Agenda / outline (optional) | used only as a hint for chapter names |
 | Parts the user wants kept or removed | none |
 
@@ -108,9 +108,11 @@ ffmpeg -nostdin -i session_raw.mp4 -af silencedetect=noise=-35dB:d=7.5 -f null -
 | Student questions about the lesson and their answers | **keep** |
 | Anything else you are not sure about | **keep**, and list it in the handoff |
 
+A cut range may contain no transcript line about the lesson. If a problem span (dropout, mic check) has lesson lines inside it, cut only the parts between those lines, each part as its own `(start, end)`.
+
 Every cut `(start, end)` must not split speech: neither `start` nor `end` may fall between a transcript line's start and end times in `transcript.txt`. Move it to the nearest gap between lines.
 
-Chapters: one per real topic change in the transcript (usually 3–8). For each write `en` (≤ 32 characters), `ar` (pure Arabic, ≤ 28 characters), `sub` (3 keywords with ` · `), `start` (second in the source where the topic starts).
+Chapters: one per real topic change in the transcript (usually 3–8). For each write `en` (≤ 32 characters, the topic in the instructor's words), `ar` (Modern Standard Arabic translation of `en`, ≤ 28 characters), `sub` (3 keywords with ` · `), `start` (second in the source where the topic starts).
 
 **4e. Write `plan.py`.** Fill `SESSION_EYEBROW` (`"ICPC HUE 2027 · Session #6"`, session number without a leading zero), `SESSION_TITLE_LINES` (1–2 short lines), `CROP`, `TRIM_START`, `END`, `CUTS` as `(start, end)` pairs, and `PARTS`. Rules: the first part's `start` = `TRIM_START`; starts strictly increasing; every start inside `TRIM_START..END` and not inside a cut. Worked example: [example-plan.py](./references/example-plan.py).
 
