@@ -1,6 +1,18 @@
 # ICPC HUE Creative Team Guide
 
-Install the plugin first (see the [README](../README.md)). Then paste one of the prompts below and change the file names. The agent follows the skill step by step, checks the result, and ends with a short handoff: what it made, and any questions.
+Install the plugin first (see the [README](../README.md)).
+
+## First time on a new computer: set everything up
+
+Paste this once. The agent installs every tool the four skills need (ffmpeg, Node 22, LibreOffice, Python packages, fonts, the Google Colab CLI, Audacity 3 and its MCP) and tells you the few things only you can do (your computer password, the Google sign-in for Colab):
+
+> Use `icpc-setup` to set up this computer for all ICPC HUE creative skills. Do every step yourself and only stop for things that need me, like my password or a sign-in. Keep going until it says SETUP_DONE.
+
+When it finishes, restart Claude Code or Antigravity once so the Audacity tools load.
+
+## Daily prompts
+
+Paste one of the prompts below and change the file names. The agent follows the skill step by step, checks the result, and ends with a short handoff: what it made, and any questions.
 
 ## Session PowerPoint
 

@@ -23,6 +23,8 @@ Follow these steps in order. `EDIT` is the work folder for this one recording.
 
 ## Step 1. Setup (once per machine)
 
+Fastest: run the `icpc-setup` skill once; it does all of this plus Audacity and its MCP. Otherwise:
+
 ```bash
 ffmpeg -hide_banner -encoders | grep -E "libx264|libvpx-vp9"   # both must be listed
 node --version                                                  # must be v22 or newer
@@ -177,7 +179,7 @@ ffmpeg -nostdin -loglevel error -y -ss 11.5 -i out/cards.mp4 -frames:v 1 check_c
 
 Check `check_card.png`: Arabic letters joined (not separated), no text cut off. If text is cut off, shorten that title in `plan.py` and rerun this step.
 
-**Optional: Audacity cleanup.** Only when the user asks for Audacity and tools named `mcp__audacity__*` are available in this session (Audacity open with its MCP connected). After `audio.sh`: import `audio/clean.wav` (absolute path) into a new Audacity project, run noise reduction on the whole track, normalize to -1 dB peak, export as 48 kHz mono WAV to `audio/clean_audacity.wav`. Listen-check it by reading its loudness: `ffmpeg -nostdin -i audio/clean_audacity.wav -af ebur128 -f null - 2>&1 | tail -12` (Integrated about -16 LUFS). Then `mv audio/clean_audacity.wav audio/clean.wav`. No Audacity tools → keep the `audio.sh` result; it is the standard cleanup.
+**Optional: Audacity cleanup.** Only when the user asks for Audacity and tools named `mcp__audacity__*` are available in this session (Audacity 3 open with its MCP connected; `icpc-setup` installs both). After `audio.sh`: import `audio/clean.wav` (absolute path) into a new Audacity project, run noise reduction on the whole track, normalize to -1 dB peak, export as 48 kHz mono WAV to `audio/clean_audacity.wav`. Listen-check it by reading its loudness: `ffmpeg -nostdin -i audio/clean_audacity.wav -af ebur128 -f null - 2>&1 | tail -12` (Integrated about -16 LUFS). Then `mv audio/clean_audacity.wav audio/clean.wav`. No Audacity tools → keep the `audio.sh` result; it is the standard cleanup.
 
 ## Step 6. Preview one part, then render
 

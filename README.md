@@ -1,6 +1,6 @@
 # ICPC HUE Creative Skills
 
-One plugin, four skills for the ICPC HUE creative team. Each skill is a step-by-step procedure with its own scripts, fonts and logos, so the agent follows it without guessing.
+One plugin, five skills for the ICPC HUE creative team. Each skill is a step-by-step procedure with its own scripts, fonts and logos, so the agent follows it without guessing.
 
 | Job | Skill | You get |
 |---|---|---|
@@ -8,6 +8,7 @@ One plugin, four skills for the ICPC HUE creative team. Each skill is a step-by-
 | Blue frame on event photos | [`icpc-photo-frame`](skills/icpc-photo-frame/SKILL.md) | Framed photo or album, optional award badges |
 | Edit a recorded session | [`icpc-lesson-video`](skills/icpc-lesson-video/SKILL.md) | Clean 1080p MP4 + YouTube chapter list |
 | Event recap reel | [`icpc-event-reel`](skills/icpc-event-reel/SKILL.md) | 9:16 MP4 like the Orientation Day reel |
+| First-time computer setup | [`icpc-setup`](skills/icpc-setup/SKILL.md) | Every tool above, Colab CLI, Audacity 3 + its MCP, ready to use |
 
 ## Install
 
@@ -53,7 +54,11 @@ git clone https://github.com/YUST777/icpchue-creative-skills && cd icpchue-creat
 
 ## Tools each skill needs
 
-Each skill's Step 1 has the exact install commands. In short:
+After installing the plugin, tell the agent once:
+
+> Use `icpc-setup` to set up this computer for all ICPC HUE creative skills. Do every step yourself and only stop for things that need me, like my password or a sign-in. Keep going until it says SETUP_DONE.
+
+It installs everything below. Each skill's Step 1 also checks its own tools. In short:
 
 | Skill | Needs |
 |---|---|

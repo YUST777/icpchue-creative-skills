@@ -11,7 +11,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SKILLS=(icpc-session-deck icpc-photo-frame icpc-lesson-video icpc-event-reel)
+SKILLS=(icpc-session-deck icpc-photo-frame icpc-lesson-video icpc-event-reel icpc-setup)
 
 install_to() {
   local target="$1"
