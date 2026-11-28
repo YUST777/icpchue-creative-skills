@@ -1,89 +1,25 @@
 ---
 name: icpc-session-deck
-description: >-
-  Build animated ICPC HUE PowerPoint (.pptx) training session decks in the
-  official Navy, Royal Blue, and Signal Yellow visual style using pptxgenjs
-  and OOXML click-by-click animations. Use when the user asks to create slides,
-  a PowerPoint deck, session presentation, or visual algorithm walkthrough from
-  instructor notes, whiteboard sketches, or Codeforces/HackerRank problems.
+description: Create or revise editable ICPC HUE training PowerPoints in the season's navy, cool white, and yellow style using instructor notes, code, whiteboard sketches, and contest problems.
 ---
 
-# ICPC HUE Session Deck Builder
+# ICPC HUE Session PowerPoints
 
-Turn raw instructor notes, whiteboard photos, and C++ problem statements into a polished, animated 16:9 PowerPoint deck (`.pptx`) matching the ICPC HUE Season 2026/2027 Navy & Signal Yellow look.
+Make the deck the instructor can teach from. Match the session's level, topic order, examples, and amount of detail to the material provided. Use the current session brief for content and a recent approved ICPC HUE deck for visual style.
 
-> **Visual Target:** Inspect [references/visual-examples.png](./references/visual-examples.png) before designing slides. Every deck must match that spacing, typography, light/dark rhythm, and contrast.
+## Choose what belongs on slides
 
-## Workflow Graph
+- **Instructor outline and code.** Align the slides with the outline and preserve the instructor's examples, indexing, and intended exercises. Separate slide-ready excerpts from setup boilerplate. Check outputs, complexity claims, and edge cases against the actual code. Flag a meaningful conflict in the material and keep moving on the parts you can verify.
+- **Whiteboard, voice notes, or screenshots.** Carry over the values, labels, and sequence that matter. Rebuild readable diagrams as editable cells or shapes. Keep original problem screenshots when the instructor wants the statement as shown, and crop them to the useful content. Flag illegible or unavailable details.
+- **Practice and demonstrations.** Keep audience prompts visible and put verified answers in speaker notes or a requested reveal. Link the official problem when supplied. Use click reveals when seeing intermediate states helps explain an operation. A compact static example is often enough.
+- **Revisions.** Start from the deck the user names. Preserve the section order and slide style unless the user asks for a change. Inspect the surrounding slides and retest any animation touched by the edit.
 
-```mermaid
-flowchart LR
-    A[Instructor Notes<br/>Whiteboard · CF Problems] --> B[Plan Sections &amp;<br/>LIGHT / DARK Rhythm]
-    B --> C[Write session-XX.js<br/>using scripts/lib.js]
-    C --> D[Tag Step Reveals<br/>s.step = 1..N via anim.js]
-    D --> E[Run node session-XX.js<br/>Build .pptx + OOXML timing]
-    E --> F[Run render_preview.sh<br/>LibreOffice PNG Contact Sheet]
-    F -->|Fix overlap / density| C
-    F -->|Zero defects| G[Deliver Final .pptx]
-```
+## ICPC HUE look
 
-## Setup (Once per Machine)
+Use 16:9, the ICPC HUE marks, navy and cool white surfaces, and yellow for meaningful emphasis such as an active cell or line of code. Use Noto Sans for slide text and Courier New for editable C++. Choose light and dark slides around teaching sections and fit the cover, dividers, and closing to the scope. Set Arabic text right-to-left and keep code, indices, and URLs left-to-right.
 
-```bash
-cd skills/icpc-session-deck/scripts
-npm install
-```
+[Visual examples](./references/visual-examples.png) show the intended look. Use the [design system and component API](./references/design-system.md) for layout measurements, brand assets, and the packaged PowerPoint tooling. The [Strings & Functions example](./references/example-session-04.js) is runnable. The [Ad-Hoc example](./references/example-session-05.js) shows how to present stepwise diagrams and uses separately supplied screenshots.
 
-Requires Node.js 18+ (`pptxgenjs` + `jszip`). Optional for visual QA: `libreoffice` + `pdftoppm` + Python `Pillow`.
+## Delivery
 
-## Step-by-Step Procedure
-
-1. **Read the Design System & Reference Decks.**
-   - Read [references/design-system.md](./references/design-system.md) for exact colors, `13.333 × 7.5 in` coordinate grid, and every component API in [`scripts/lib.js`](./scripts/lib.js).
-   - Pick the closest production reference:
-     - Concept-heavy / live demo deck → [references/example-session-04.js](./references/example-session-04.js)
-     - Interactive game + animated algorithm diagrams + CF problem walkthrough → [references/example-session-05.js](./references/example-session-05.js)
-
-2. **Stay Faithful to the Instructor's Content.**
-   - Only put on slides what the instructor actually plans to teach (notes, whiteboard examples, problem statements, live code). Do not invent filler slides or walls of prose.
-   - Keep **one idea per slide**. Alternate `LIGHT` (`#F6F8FC`) and `DARK` (`#09122F`) masters to maintain energy and clear visual pacing.
-
-3. **Create the Session Script (`session-XX-<topic>.js`).**
-   - Initialize with `const D = require("./lib")({ title, sections })` and `const { anim, addAnimations } = require("./anim")`.
-   - Start with `D.cover({ session, level, lines, sub, foot })` (uses [`assets/cover_bg.jpg`](./assets/cover_bg.jpg) + ICPC HUE, Faculty of AI, and HUE white logos).
-   - Separate major topics with `D.divider(section, "01", "Topic", "One-line subtitle")`.
-   - Use built-in helpers from `lib.js`:
-     - `frame("LIGHT" | "DARK", section, kicker, title, sub)` — slide header + logo + rule + page number
-     - `code(s, x, y, w, h, src, opts)` — syntax card (`//` comments auto-grey; prefix a line with `!` to highlight in Signal Yellow `#F7C531`)
-     - `rows(s, x, y, w, items, dark, gap)` — numbered explanation points (badge #1 yellow)
-     - `cells(s, x, y, vals, labels, opts)` — array / string / memory cell diagrams (`hi: [indices]` highlights cells in yellow)
-     - `compare(s, left, right)` — side-by-side white cards (e.g., Bad vs Good, Without vs With)
-     - `table(s, x, y, colW, head, body, opts)` — clean navy-header reference tables
-   - For "Find the Output" challenges, put the answer in trainer speaker notes (`s.addNotes("Answer: ...")`), never on the visible slide.
-   - End every deck with `D.closing()` (uses [`assets/closing.jpg`](./assets/closing.jpg)).
-
-4. **Add Click-by-Click Animations (`anim.js`).**
-   - Wrap any step-by-step slide with `const s = anim(frame(...))`.
-   - Elements added while `s.step = 0` are visible immediately; set `s.step = 1`, `s.step = 2`, ... before adding shapes/text that should fade in together on click `N`.
-   - Always finish the script with:
-     ```js
-     D.save(OUT).then(() => addAnimations(OUT)).then(() => console.log("animations added"));
-     ```
-   - `addAnimations()` injects native PowerPoint `<p:timing>` fade effects AND strips ZIP folder entries (which otherwise break Google Slides / cloud viewers).
-
-5. **Build & Visually Audit Every Slide (Mandatory).**
-   ```bash
-   node session-XX-topic.js out/ICPC-HUE-Session-XX-Topic.pptx
-   ./render_preview.sh out/ICPC-HUE-Session-XX-Topic.pptx /tmp/deck_preview
-   ```
-   - Open `/tmp/deck_preview/contact_sheet.png` and inspect EVERY slide for:
-     - Text overflow or clipped code lines
-     - Overlapping cells, labels, or arrows
-     - Readable font sizes (body >= `14pt`, code >= `12–15pt`, titles `36pt`)
-     - Clean RTL Arabic rendering (`rtlMode: true, lang: "ar-EG"`) when Arabic titles are used
-
-## Non-Negotiable Rules
-
-- **Fonts:** Always use `Noto Sans` for headings/body and `Courier New` for code (`Consolas` breaks width calculations on Linux/LibreOffice and web viewers).
-- **Margins:** Keep all content inside `x ∈ [0.6, 12.73]` and `y ∈ [2.2, 7.0]` on `LIGHT`/`DARK` slides (header occupies `y = 0.3..2.1`).
-- **No Raw Paste:** Never screenshot code from an IDE — always render real selectable text via `code(...)` so viewers can read and copy it cleanly.
+Return the editable PPTX. Render the deck and inspect every slide for blank pages, clipped or wrapped code, unreadable screenshots, and misplaced diagrams. Check Arabic punctuation alongside Latin names and numbers. Play a changed reveal in a viewer that supports PowerPoint animations when available. A static preview checks layout. If animation playback could not be checked, say so at handoff.

@@ -1,13 +1,24 @@
 // ICPC HUE — Session 05: Time Complexity & ADHOCS — Karen & Coffee (CF 816B).
 // Content is only the instructor's notes (steps 1-4), the blue-pen drawings and the instructor's code.
-// node session-05-complexity-adhoc.js ../../output/pptx/ICPC-HUE-Session-05-Complexity-Adhoc.pptx
+// Usage: node references/example-session-05.js output.pptx /path/to/original/screenshots
+const fs = require("fs");
 const path = require("path");
-const D = require("./lib")({
+const screenshots = process.argv[3];
+const screenshotFiles = [
+  "ch-A.png", "ch-C.png", "ch-D.png", "ch-E.png",
+  "cf816b-legend.png", "cf816b-example.png",
+];
+if (!screenshots || screenshotFiles.some(file => !fs.existsSync(path.join(screenshots, file)))) {
+  console.error("Supply the original screenshot directory as the third command argument.");
+  console.error("Required files: " + screenshotFiles.join(", "));
+  process.exit(1);
+}
+const D = require("../scripts/lib")({
   title: "ICPC HUE — Session 05: Time Complexity & ADHOCS",
   sections: ["Start", "Game", "Functions", "Prefix Sum & Difference Array", "Karen & Coffee", "Wrap-up"],
 });
 const { pres, C, T, MONO, frame, card, code, cells, divider } = D;
-const { anim, addAnimations } = require("./anim");
+const { anim, addAnimations } = require("../scripts/anim");
 
 // The instructor's drawing: temperatures 90..100.
 const TEMPS = [90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100];
@@ -138,7 +149,7 @@ const stmt = (s, k, h = 4.85) => { // the instructor's problem screenshot, left 
   const [iw, ih] = { A: [1675, 1885], C: [1675, 1667], D: [1675, 1924], E: [1675, 1698] }[k];
   let w = h * iw / ih; if (w > 4.4) { w = 4.4; h = w * ih / iw; }
   s.addShape(pres.shapes.RECTANGLE, { x: 0.54, y: 2.09, w: w + 0.12, h: h + 0.12, fill: { color: C.WHITE }, line: { color: C.LINE, width: 1 } });
-  s.addImage({ path: path.join(__dirname, "assets", `ch-${k}.png`), x: 0.6, y: 2.15, w, h, altText: `Challenge ${k} statement` });
+  s.addImage({ path: path.join(screenshots, `ch-${k}.png`), x: 0.6, y: 2.15, w, h, altText: `Challenge ${k} statement` });
   return 0.6 + w + 0.5;
 };
 const A = [2, 4, 1, 5, 3]; // challenge A example
@@ -268,7 +279,7 @@ const A = [2, 4, 1, 5, 3]; // challenge A example
 // Screenshots of the Codeforces statement (assets/cf816b-*.png).
 const shot = (s, name, x, y, w, h) => {
   s.addShape(pres.shapes.RECTANGLE, { x: x - 0.06, y: y - 0.06, w: w + 0.12, h: h + 0.12, fill: { color: C.WHITE }, line: { color: C.LINE, width: 1 } });
-  s.addImage({ path: path.join(__dirname, "assets", `cf816b-${name}.png`), x, y, w, h, altText: `Codeforces 816B ${name}` });
+  s.addImage({ path: path.join(screenshots, `cf816b-${name}.png`), x, y, w, h, altText: `Codeforces 816B ${name}` });
 };
 
 {

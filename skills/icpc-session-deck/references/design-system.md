@@ -2,6 +2,20 @@
 
 All measurements are in inches on `LAYOUT_WIDE` (**13.333 × 7.5 in**, 16:9).
 
+## Running the bundled tools
+
+Node.js 18+ runs the generator. From the skill directory, install dependencies and build the bundled Strings & Functions example.
+
+```bash
+npm --prefix scripts install
+node references/example-session-04.js /path/to/session-04.pptx
+bash scripts/render_preview.sh /path/to/session-04.pptx /path/to/new-preview
+```
+
+The preview helper uses LibreOffice, Poppler and Pillow. Use a new preview directory for each build. Open the individual PNGs for slides with dense code or small labels.
+
+For a new deck, import `scripts/lib.js` and, for staged reveals, `scripts/anim.js` using paths relative to your generator. `D.cover()` and `D.closing()` use the packaged artwork. `D.save(outputPath)` writes the editable PowerPoint. The Ad-Hoc example uses original instructor and problem screenshots that must be supplied separately. Its source also works as a reference for diagram layout.
+
 ---
 
 ## 1. Color Palette (`D.C`)
@@ -93,4 +107,4 @@ s.step = 2; // Fades in on Click 2
 cells(s, 2.0, 4.0, [0, 2, 6, 7, 12, 15], null, { hi: [3] });
 ```
 
-Always post-process the written `.pptx` with `await addAnimations(OUT)` so PowerPoint, Keynote, LibreOffice Impress, and Google Slides all honor the step clicks cleanly.
+When using `anim()`, save the deck first and then run `await addAnimations(OUT)` to write native PowerPoint click timings. Test the sequence in PowerPoint when available. Other viewers can differ in how they import or play the timings.

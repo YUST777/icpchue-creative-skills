@@ -1,104 +1,33 @@
 ---
 name: icpc-photo-frame
-description: >-
-  Apply the official ICPC HUE Season 2026/2027 Royal Blue gradient photo frame,
-  institutional logos (Faculty of AI, Horus University HUE, ICPC HUE), and
-  optional Signal Yellow award/event badges to single event photos or entire
-  photo albums. Use when the user asks to frame photos, add the blue ICPC HUE
-  frame, watermark event pictures, or batch-brand orientation/contest photos.
+description: Apply the official ICPC HUE blue gradient, institutional logos, and optional confirmed event or award badges to individual event photos or complete albums.
 ---
 
-# ICPC HUE Blue Event Photo Framer
+# ICPC HUE Blue Photo Frames
 
-Apply the exact Season 2026/2027 ICPC HUE blue vignette, corner institutional lockups, and optional bottom-right yellow award badge to any photo (Landscape, Portrait, or Square) with zero manual Photoshop work.
+Apply the Season 2026/2027 frame to copies of the supplied photos. Preserve the event and the people in the shot. Use the [before and after examples](./references/visual-examples.png) for the visual target and the [frame specification](./references/frame-spec.md) if you need to adapt the layout or implement it in another tool.
 
-> **Visual Target:** Inspect [references/visual-examples.png](./references/visual-examples.png) to see before/after outputs for Landscape + Award Badge, Clean Landscape, and Portrait auto-scaling.
+## Decide what each photo needs
 
-## Workflow Graph
+- **Regular event coverage.** Use the clean frame with the Faculty of AI emblem at top left, HUE mark at top right, and ICPC HUE lockup at bottom left. Keep the Royal Deep Blue `#0A3396` scrims at the top and bottom.
+- **Confirmed winners or labeled photos.** Add the optional yellow title and white subtitle at bottom right only where the brief or verified records identify the photo. Match badge CSV rows to the exact filenames. Leave unclear shots clean and flag unmatched entries.
+- **Tight crops or portraits.** Preview the shots with the least space around faces. Preserve the aspect ratio by default. Where a lockup covers a face, try a roomier crop or padding on a copy when appropriate. If badge text competes with the lockup, shorten the text with the same meaning or omit the optional badge.
+- **Mixed albums.** Work from the supplied event grouping. Keep the source originals in place. Use a new output directory and check for shared filename stems, since the batch script exports each image as a JPG named after its stem. Choose the delivery size for the intended use. Keeping the original dimensions suits print or archival copies, while 1400 px on the longest edge is a useful social size.
 
-```mermaid
-flowchart LR
-    A[Raw Photo / Folder<br/>+ Optional CSV Badges] --> B[EXIF Auto-Orient<br/>+ Optional Max-Dim Resize]
-    B --> C[Royal Blue Scrims #0A3396<br/>Top 22.5% · Bottom 34.0%]
-    C --> D[Adaptive Scale Unit<br/>u = min 0.065H, 0.058W]
-    D --> E[Place Top Logos<br/>TL: AI Faculty · TR: HUE White]
-    E --> F[Bottom-Left Lockup<br/>ICPC HUE Badge · Rule · Wordmark]
-    F --> G{Badge Provided?}
-    G -->|Yes| H[Bottom-Right Badge<br/>Yellow Title · Rule · Subtitle]
-    G -->|No| I[Export HQ JPG / WebP]
-    H --> I
-    I --> J[Visual Spot-Check<br/>Landscape + Portrait]
-```
+## Available tool
 
-## Setup (Once per Machine)
+[`scripts/frame_photo.py`](./scripts/frame_photo.py) uses Python 3, Pillow, and NumPy. Install from [requirements.txt](./scripts/requirements.txt) if needed. The logo PNGs and fonts are bundled. The script handles EXIF rotation and adapts the frame to the photo's orientation.
+
+Run from the skill directory, or use the script's absolute path.
 
 ```bash
-pip install -r skills/icpc-photo-frame/scripts/requirements.txt
+python3 scripts/frame_photo.py raw.jpg framed.jpg
+python3 scripts/frame_photo.py raw.jpg framed.jpg --badge-title "1ST PLACE" --badge-sub "Team name"
+python3 scripts/frame_photo.py raw_album/ framed_album/ --csv badges.csv --max-dim 1400
 ```
 
-Requires Python 3.10+, `Pillow`, and `numpy`. All brand PNGs and static `Montserrat` fonts are bundled inside [`assets/`](./assets/).
+The CSV columns are `filename`, `badge_title`, and `badge_sub`. See [batch-example.csv](./references/batch-example.csv). The batch command reads one folder level. For an album organized into subfolders, process each intended folder into its corresponding output folder.
 
-## Commands
+## Delivery
 
-### 1. Single Event Photo (Clean — No Bottom-Right Badge)
-```bash
-python3 skills/icpc-photo-frame/scripts/frame_photo.py \
-  raw/photo.jpg framed/photo.jpg
-```
-
-### 2. Single Photo With Award / Category Badge
-```bash
-python3 skills/icpc-photo-frame/scripts/frame_photo.py \
-  raw/team_2ma.jpg framed/team_2ma.jpg \
-  --badge-title "1ST PLACE" \
-  --badge-sub "Team 2MA"
-```
-
-Common badge pairs:
-- Winners: `--badge-title "1ST PLACE" --badge-sub "Team 2MA"` (2ND, 3RD, 4TH, 5TH)
-- Certificates: `--badge-title "CERTIFICATES" --badge-sub "ECPC 2026 Qualifications"`
-- Speakers / Guests: `--badge-title "ORIENTATION DAY" --badge-sub "Season 2026/2027"`
-- Contests: `--badge-title "LOCAL CONTEST" --badge-sub "Level 0 · Round 1"`
-
-### 3. Batch-Frame an Entire Folder (Consistent Social Web Size)
-```bash
-python3 skills/icpc-photo-frame/scripts/frame_photo.py \
-  raw_album/ framed_album/ --max-dim 1400
-```
-
-### 4. Batch-Frame With Per-Photo Custom Badges via CSV
-Create a CSV matching [references/batch-example.csv](./references/batch-example.csv):
-```csv
-filename,badge_title,badge_sub
-IMG_001.jpg,1ST PLACE,Team 2MA
-IMG_002.jpg,2ND PLACE,Team El5odr
-IMG_003.jpg,CERTIFICATES,ECPC 2026 Qualifications
-IMG_004.jpg,,
-```
-Then run:
-```bash
-python3 skills/icpc-photo-frame/scripts/frame_photo.py \
-  raw_album/ framed_album/ --csv badges.csv --max-dim 1400
-```
-Rows with empty `badge_title`/`badge_sub` (or photos not listed in the CSV) receive the clean event frame without a bottom-right badge.
-
-## Optional Flags
-
-| Flag | Default | Purpose |
-|---|---|---|
-| `--badge-title` | `""` | Uppercase Signal Yellow `#F8C828` label bottom-right |
-| `--badge-sub` | `""` | Crisp white subtitle under the white rule |
-| `--csv` | `None` | Per-file badge mapping in batch mode |
-| `--max-dim` | `0` (original) | Downscale longest edge (use `1400` for Facebook/Instagram web sets, `0` for print/archive) |
-| `--quality` | `94` | JPEG/WebP quality (`subsampling=0` for sharp red/yellow text) |
-| `--no-ai-logo` | off | Hide top-left Faculty of AI logo (e.g., off-campus external events) |
-| `--no-hue-logo` | off | Hide top-right HUE logo |
-
-## QA Checklist (Mandatory Before Delivering an Album)
-
-1. Open at least **1 landscape**, **1 portrait**, and **1 badged** output image.
-2. Confirm no EXIF rotation bug (vertical phone shots stay upright).
-3. Confirm no person's face is covered by the top logos or bottom lockup (crop/pad the source photo first if a face sits in the very top-left or bottom corners).
-4. Confirm bottom-right badge text is concise (<= 22 characters) so it never collides with the bottom-left `ICPC HUE` lockup on narrow portrait frames.
-
-See [references/frame-spec.md](./references/frame-spec.md) for the complete pixel-level mathematical specification.
+Return the framed image or album. Compare the output count with the requested inputs and account for skipped or unsupported files. Inspect the output at delivery size, including the orientations and badge variants present in the job. Confirm the logos and labels are legible and faces are clear. Mention any photos that need a source crop or confirmed label.

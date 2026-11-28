@@ -1,6 +1,6 @@
 // ICPC HUE — Session 04: Strings & Functions.
 // node session-04-strings-functions.js ../../output/pptx/ICPC-HUE-Session-04-Strings-Functions.pptx
-const D = require("./lib")({
+const D = require("../scripts/lib")({
   title: "ICPC HUE — Session 04: Strings & Functions",
   sections: ["Start", "Strings", "Functions", "Wrap-up"],
 });

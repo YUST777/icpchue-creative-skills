@@ -8,17 +8,20 @@ PPTX="${1:?Usage: $0 <deck.pptx> [out_dir]}"
 OUT="${2:-preview}"
 mkdir -p "$OUT"
 
-libreoffice --headless --convert-to pdf --outdir "$OUT" "$PPTX"
-PDF="$OUT/$(basename "${PPTX%.*}").pdf"
-pdftoppm -png -r 130 "$PDF" "$OUT/slide"
+WORK="$(mktemp -d)"
+trap 'rm -rf -- "$WORK"' EXIT
+libreoffice "-env:UserInstallation=file://$WORK/profile" --headless --convert-to pdf --outdir "$WORK" "$PPTX"
+PDF="$WORK/$(basename "${PPTX%.*}").pdf"
+pdftoppm -png -r 130 "$PDF" "$WORK/slide"
+cp -- "$PDF" "$WORK"/slide-*.png "$OUT/"
 
-python3 - "$OUT" <<'EOF'
+python3 - "$WORK" "$OUT" <<'EOF'
 import sys, math
 from pathlib import Path
 from PIL import Image, ImageDraw
 
-out = Path(sys.argv[1])
-slides = sorted(out.glob("slide-*.png"))
+work, out = map(Path, sys.argv[1:])
+slides = sorted(work.glob("slide-*.png"))
 if not slides:
     raise SystemExit("No slides rendered")
 
