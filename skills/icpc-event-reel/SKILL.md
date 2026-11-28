@@ -16,10 +16,10 @@ Follow these steps in order. Do not invent names, titles, numbers or dates.
 
 ## Golden rules
 
-1. **Only facts the user gave.** Event name, date, place, people's names and titles, team counts and places come from the user's message or files. Never read a name off a badge or guess a title. Missing → ask; meanwhile leave that photo's `sub` as the section's `sub`.
+1. **Only facts the user gave.** Event name, date, place, people's names and titles, team counts and places come from the user's message or files. Never read a name, place or date off a photo, banner, badge or cheque, and never guess a title. Missing → ask; meanwhile leave that photo's `sub` as the section's `sub`.
 2. **Never touch the originals.** The script copies and resizes photos into the project.
 3. **Music only from the user.** No music file given → render without music and say so. Never download music.
-4. **Use raw photos**, not photos that already have the blue frame. The reel adds its own logos and gradient.
+4. **Use raw photos** when the user has them. A photo that already has logos or a bottom bar is still used as is; list its file name in the handoff ("already framed, send the raw one").
 
 ## Step 1. Setup (once per machine)
 
@@ -37,8 +37,8 @@ Missing? Linux: `sudo apt install ffmpeg`, Node 22 via `nvm install 22`. macOS: 
 | Input | Default |
 |---|---|
 | Photos folder | required: ask |
-| Event title (`Orientation Day`) | required: ask |
-| Place and date (`Horus University – Egypt · 17.10.2026`) | required: ask |
+| Event title (`Orientation Day`) | ask; not given → the event name in the user's message (`dcc` → `DCC`) |
+| Place and date (`Horus University – Egypt · 17.10.2026`) | ask; not given → `"place_date": ""` (line is hidden) |
 | Sections: label + which photos + subtitle | build from the user's brief; see Step 3 |
 | People names/titles, team counts | only if the user gave them |
 | Music file (mp3/m4a/wav) | none |
@@ -53,7 +53,10 @@ Make `reel.json` next to the photos folder. Copy the shape of [example-reel.json
   - photos: `{ "label": "...", "sub": "...", "photos": [...] }`. `label` ≤ 24 characters (shown in yellow capitals). `sub` ≤ 40 characters.
   - a stat card: `{ "stat": "TOP 5", "sub": "Teams · ECPC 2026" }`. Put it right before the section it introduces. Words with digits turn yellow.
 - A photo is `"photos/x.jpg"`, or `{ "file": "photos/x.jpg", "sub": "Name · Title" }` for a photo of one named person, plus optional `"fit": true` and `"focus": 0.0–1.0` (see Step 4).
-- `photo_seconds`: 1.5 (default). Length ≈ 3 s + 1.5 s × photos + 1.6 s × stat cards + 4 s. Aim for 30–60 s: about 15–35 photos. More photos given → keep the sharpest, drop near-duplicates.
+- Which photos: the ones the user pointed at (by folder or by name, e.g. "dcc" → files with `dcc` in the name). More than 35 → keep the sharpest, drop near-duplicates.
+- `photo_seconds`: 1.5 for 10 or more photos, 2.0 for fewer. Length ≈ 3 s + photo_seconds × photos + 1.6 s × stat cards + 4 s. A short reel from few photos is fine; say the length in the handoff.
+- Stat cards only with numbers the user gave. None given → no stat cards.
+- Section labels without a brief: one section per kind of photo, plain words for what the photo shows (`Opening talk`, `Winners`, `Group photo`), no names.
 - Only `jpg`, `jpeg`, `png`, `webp`. HEIC: convert first (`heif-convert` on Linux, `sips -s format jpeg` on macOS).
 - Optional: `"tagline": ["line 1", "line 2"]` and `"website"`; defaults are the official ICPC HUE ones. Leave them out.
 
@@ -99,8 +102,9 @@ Open every image in `reel/check/`. All must be true:
 
 - [ ] `t2.png`: title card, logo, "ICPC HUE", the title in yellow, place and date.
 - [ ] Photo frames: logos top-left and top-right, yellow label bottom-left, readable, not on a face.
+- [ ] Compare with [visual-examples.jpg](./references/visual-examples.jpg): same layout and colors.
 - [ ] `end.png`: logo, tagline, FOLLOW US icons, website.
-- [ ] Size 1080×1920, length 30–60 s: `ffprobe -v error -show_entries stream=width,height:format=duration -of csv=p=0 reel/<event>-reel.mp4`.
+- [ ] Size 1080×1920, length as printed in Step 5: `ffprobe -v error -show_entries stream=width,height:format=duration -of csv=p=0 reel/<event>-reel.mp4`.
 
 ## Step 7. Hand over
 

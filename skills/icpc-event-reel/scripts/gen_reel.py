@@ -41,7 +41,8 @@ def load(spec_path: Path) -> dict:
     spec = json.loads(spec_path.read_text(encoding="utf-8"))
     base = spec_path.parent
     errors = []
-    for key in ("title", "place_date", "intro_photo", "sections"):
+    spec.setdefault("place_date", "")
+    for key in ("title", "intro_photo", "sections"):
         if key not in spec:
             errors.append(f'missing "{key}"')
     photos = []
@@ -65,6 +66,14 @@ def load(spec_path: Path) -> dict:
         if "stat" in s:
             s.setdefault("sub", "")
         elif "label" in s and s.get("photos"):
+            if len(s["label"]) > 24:
+                errors.append(f'section {i + 1}: label longer than 24 characters: "{s["label"]}"')
+            for ph in s["photos"]:
+                sub = ph.get("sub", "") if isinstance(ph, dict) else ""
+                if len(sub) > 40:
+                    errors.append(f'section {i + 1}: photo sub longer than 40 characters: "{sub}"')
+            if len(s.get("sub", "")) > 40:
+                errors.append(f'section {i + 1}: sub longer than 40 characters')
             s["photos"] = [photo(p) for p in s["photos"]]
             s.setdefault("sub", "")
         else:
@@ -152,8 +161,8 @@ def build(spec: dict, out: Path) -> None:
     js.append(f'tl.fromTo("#kb0",{{scale:1}},{{scale:1.06,duration:{INTRO_PHOTO + TITLE:.2f},ease:"none"}},0);')
     cid, s1 = add(f'{img(p0, "kb0t")}<div class="tint"></div>'
                   f'<div class="title-card"><img class="big-logo" src="assets/logo-icpc-hue.png"/>'
-                  f'<div class="brand">ICPC HUE</div><div class="ttl">{esc(spec["title"])}</div>'
-                  f'<div class="pd">{esc(spec["place_date"])}</div></div>', TITLE, enter_push=False)
+                  f'<div class="brand">ICPC HUE</div><div class="ttl">{esc(spec["title"])}</div>' +
+                  (f'<div class="pd">{esc(spec["place_date"])}</div>' if spec["place_date"] else '') + '</div>', TITLE, enter_push=False)
     js.append(f'tl.fromTo("#{cid} .tint",{{opacity:0}},{{opacity:1,duration:.35}},{s1:.3f});'
               f'tl.fromTo("#kb0t",{{scale:1.06}},{{scale:1.1,duration:{TITLE},ease:"none"}},{s1:.3f});'
               f'tl.from("#{cid} .big-logo",{{scale:.6,opacity:0,duration:.6,ease:"back.out(1.7)"}},{s1 + .1:.3f});'
