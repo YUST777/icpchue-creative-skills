@@ -375,7 +375,7 @@ def main() -> None:
     p.add_argument("--badge-title", default="", help='Optional bottom-right yellow title (e.g. "1ST PLACE", "CERTIFICATES")')
     p.add_argument("--badge-sub", default="", help='Optional bottom-right white subtitle (e.g. "Team 2MA", "ECPC 2026 Qualifications")')
     p.add_argument("--csv", type=Path, default=None, help="Per-photo CSV with columns filename,badge_title,badge_sub,aspect,keep_box")
-    p.add_argument("--aspect", default="", help="Target width:height, for example 4:5. Pads when a safe crop is unavailable.")
+    p.add_argument("--aspect", default="", help="Target width:height, for example 4:5. Never pads: if the keep box does not fit, the photo keeps its own shape.")
     p.add_argument("--keep-box", default="", help="Subject bounds LEFT,TOP,RIGHT,BOTTOM in EXIF-oriented pixels")
     p.add_argument("--brand-title", default="ICPC HUE", help="Bottom-left brand title (default: ICPC HUE)")
     p.add_argument("--brand-sub", default="Horus University – Egypt", help="Bottom-left subtitle")
