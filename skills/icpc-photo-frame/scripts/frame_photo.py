@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+from math import gcd
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFile, ImageFilter, ImageFont, ImageOps
@@ -109,6 +110,40 @@ def _draw_text_shadow(
     draw.text(xy, text, font=font, fill=fill, anchor=anchor)
 
 
+def _compose_photo(
+    image: Image.Image,
+    aspect: tuple[int, int] | None,
+    keep_box: tuple[int, int, int, int] | None,
+) -> Image.Image:
+    if keep_box is not None:
+        left, top, right, bottom = keep_box
+        if not (0 <= left < right <= image.width and 0 <= top < bottom <= image.height):
+            raise ValueError("keep box is outside the EXIF-oriented photo")
+        if aspect is None:
+            raise ValueError("keep box requires an output aspect ratio")
+    if aspect is None:
+        return image
+
+    ratio_w, ratio_h = aspect
+    width, height = image.size
+    if width * ratio_h == height * ratio_w:
+        return image
+
+    scale = min(width // ratio_w, height // ratio_h)
+    crop_w, crop_h = scale * ratio_w, scale * ratio_h
+    if keep_box is not None and crop_w >= right - left and crop_h >= bottom - top:
+        x = min(max(0, (left + right - crop_w) // 2), width - crop_w)
+        y = min(max(0, (top + bottom - crop_h) // 2), height - crop_h)
+        return image.crop((x, y, x + crop_w, y + crop_h))
+
+    # An unknown or oversized subject stays intact on a brand-blue canvas.
+    scale = max((width + ratio_w - 1) // ratio_w, (height + ratio_h - 1) // ratio_h)
+    canvas_w, canvas_h = scale * ratio_w, scale * ratio_h
+    canvas = Image.new("RGBA", (canvas_w, canvas_h), BLUE_RGB + (255,))
+    canvas.alpha_composite(image, ((canvas_w - width) // 2, (canvas_h - height) // 2))
+    return canvas
+
+
 def frame_image(
     im: Image.Image,
     brand_title: str = "ICPC HUE",
@@ -127,15 +162,20 @@ def frame_image(
     bot_height_frac: float = BOT_HEIGHT_FRAC,
     bot_power: float = BOT_POWER,
     bot_max_alpha: int = BOT_MAX_ALPHA,
+    aspect: tuple[int, int] | None = None,
+    keep_box: tuple[int, int, int, int] | None = None,
 ) -> Image.Image:
     im = ImageOps.exif_transpose(im).convert("RGBA")
+    im = _compose_photo(im, aspect, keep_box)
 
     if max_dim and max(im.size) > max_dim:
         scale = max_dim / max(im.size)
-        im = im.resize(
-            (int(round(im.width * scale)), int(round(im.height * scale))),
-            Image.Resampling.LANCZOS,
-        )
+        size = (max(1, round(im.width * scale)), max(1, round(im.height * scale)))
+        if aspect is not None:
+            units = max_dim // max(aspect)
+            if units:
+                size = aspect[0] * units, aspect[1] * units
+        im = im.resize(size, Image.Resampling.LANCZOS)
 
     W, H = im.size
     # Adaptive scale unit matching both landscape (3:2 / 16:9) & portrait (9:16 / 2:3)
@@ -292,17 +332,39 @@ def _save_image(im: Image.Image, dst: Path, quality: int) -> None:
         im.save(dst)
 
 
-def _load_badge_csv(csv_path: Path) -> dict[str, tuple[str, str]]:
-    mapping: dict[str, tuple[str, str]] = {}
+def _load_photo_csv(csv_path: Path) -> dict[str, dict[str, str]]:
+    mapping: dict[str, dict[str, str]] = {}
     with csv_path.open("r", encoding="utf-8-sig", newline="") as f:
         for row in csv.DictReader(f):
             name = (row.get("filename") or "").strip()
             if name:
-                mapping[name] = (
-                    (row.get("badge_title") or "").strip(),
-                    (row.get("badge_sub") or "").strip(),
-                )
+                mapping[name] = {
+                    key: (row.get(key) or "").strip() for key in ("badge_title", "badge_sub", "aspect", "keep_box")
+                }
     return mapping
+
+
+def _aspect_ratio(value: str) -> tuple[int, int] | None:
+    if not value:
+        return None
+    try:
+        width, height = map(int, value.split(":"))
+        if width <= 0 or height <= 0:
+            raise ValueError
+    except ValueError:
+        raise ValueError("aspect ratio must be positive WIDTH:HEIGHT, such as 4:5") from None
+    common = gcd(width, height)
+    return width // common, height // common
+
+
+def _keep_box(value: str) -> tuple[int, int, int, int] | None:
+    if not value:
+        return None
+    try:
+        left, top, right, bottom = map(int, value.split(","))
+        return left, top, right, bottom
+    except ValueError:
+        raise ValueError("keep box must be LEFT,TOP,RIGHT,BOTTOM in pixels") from None
 
 
 def main() -> None:
@@ -311,7 +373,9 @@ def main() -> None:
     p.add_argument("dst", type=Path, help="Output image file or directory")
     p.add_argument("--badge-title", default="", help='Optional bottom-right yellow title (e.g. "1ST PLACE", "CERTIFICATES")')
     p.add_argument("--badge-sub", default="", help='Optional bottom-right white subtitle (e.g. "Team 2MA", "ECPC 2026 Qualifications")')
-    p.add_argument("--csv", type=Path, default=None, help="Batch mode: CSV with columns filename,badge_title,badge_sub")
+    p.add_argument("--csv", type=Path, default=None, help="Per-photo CSV with columns filename,badge_title,badge_sub,aspect,keep_box")
+    p.add_argument("--aspect", default="", help="Target width:height, for example 4:5. Pads when a safe crop is unavailable.")
+    p.add_argument("--keep-box", default="", help="Subject bounds LEFT,TOP,RIGHT,BOTTOM in EXIF-oriented pixels")
     p.add_argument("--brand-title", default="ICPC HUE", help="Bottom-left brand title (default: ICPC HUE)")
     p.add_argument("--brand-sub", default="Horus University – Egypt", help="Bottom-left subtitle")
     p.add_argument("--no-ai-logo", action="store_true", help="Omit top-left Faculty of AI emblem")
@@ -322,57 +386,62 @@ def main() -> None:
     p.add_argument("--fonts", type=Path, default=FONTS_DIR, help="Path to Montserrat TTF folder")
     args = p.parse_args()
 
-    badges = _load_badge_csv(args.csv) if args.csv else {}
-
-    if args.src.is_dir():
+    settings = _load_photo_csv(args.csv) if args.csv else {}
+    batch = args.src.is_dir()
+    if batch:
         files = sorted(f for f in args.src.iterdir() if f.is_file() and f.suffix.lower() in IMAGE_EXTS)
         if not files:
-            raise SystemExit(f"No images found in {args.src}")
-        stems = [f.stem for f in files]
-        dupes = sorted({x for x in stems if stems.count(x) > 1})
-        if dupes:
-            raise SystemExit(f"Two inputs share a name and would overwrite one output JPG: {', '.join(dupes)}. Rename them first.")
-        names = {f.name for f in files} | set(stems)
-        unmatched = [k for k in badges if k not in names]
-        if unmatched:
-            print(f"WARNING: CSV rows with no matching photo: {', '.join(unmatched)}")
-        args.dst.mkdir(parents=True, exist_ok=True)
-        for idx, fp in enumerate(files, 1):
-            bt, bs = badges.get(fp.name, badges.get(fp.stem, (args.badge_title, args.badge_sub)))
-            out_path = args.dst / (fp.stem + ".jpg")
-            with Image.open(fp) as im:
+            p.error(f"no images found in {args.src}")
+        outputs = [args.dst / (photo.stem + ".jpg") for photo in files]
+    else:
+        files, outputs = [args.src], [args.dst]
+
+    input_paths = {photo.resolve() for photo in files}
+    output_paths = {out.resolve() for out in outputs}
+    if input_paths & output_paths:
+        p.error("choose output paths separate from the source photos")
+    if len(output_paths) != len(outputs):
+        p.error("Two inputs share a name and would overwrite one output JPG: "
+                + ", ".join(sorted({o.name for o in outputs if outputs.count(o) > 1})) + ". Rename them first.")
+
+    names = {f.name for f in files} | {f.stem for f in files}
+    unmatched = [k for k in settings if k not in names]
+    if batch and unmatched:
+        print(f"WARNING: CSV rows with no matching photo: {', '.join(unmatched)}")
+
+    if batch and args.keep_box:
+        p.error("use per-photo keep_box entries in the CSV for a batch")
+
+    for idx, (photo, out) in enumerate(zip(files, outputs), 1):
+        row = settings.get(photo.name, settings.get(photo.stem, {}) if batch else {})
+        title = row.get("badge_title", args.badge_title)
+        subtitle = row.get("badge_sub", args.badge_sub)
+        try:
+            aspect = _aspect_ratio(row.get("aspect") or args.aspect)
+            keep_box = _keep_box(row.get("keep_box") or args.keep_box)
+            with Image.open(photo) as im:
                 framed = frame_image(
                     im,
                     brand_title=args.brand_title,
                     brand_sub=args.brand_sub,
-                    badge_title=bt,
-                    badge_sub=bs,
+                    badge_title=title,
+                    badge_sub=subtitle,
                     show_ai_logo=not args.no_ai_logo,
                     show_hue_logo=not args.no_hue_logo,
                     max_dim=args.max_dim,
                     assets_dir=args.assets,
                     fonts_dir=args.fonts,
+                    aspect=aspect,
+                    keep_box=keep_box,
                 )
-            _save_image(framed, out_path, args.quality)
-            tag = f" [{bt} / {bs}]" if (bt or bs) else ""
-            print(f"[{idx}/{len(files)}] {out_path.name} ({framed.width}x{framed.height}){tag}")
-    else:
-        bt, bs = badges.get(args.src.name, (args.badge_title, args.badge_sub))
-        with Image.open(args.src) as im:
-            framed = frame_image(
-                im,
-                brand_title=args.brand_title,
-                brand_sub=args.brand_sub,
-                badge_title=bt,
-                badge_sub=bs,
-                show_ai_logo=not args.no_ai_logo,
-                show_hue_logo=not args.no_hue_logo,
-                max_dim=args.max_dim,
-                assets_dir=args.assets,
-                fonts_dir=args.fonts,
-            )
-        _save_image(framed, args.dst, args.quality)
-        print(f"Saved {args.dst} ({framed.width}x{framed.height})")
+        except ValueError as error:
+            p.error(f"{photo.name}: {error}")
+        _save_image(framed, out, args.quality)
+        if batch:
+            tag = f" [{title} / {subtitle}]" if title or subtitle else ""
+            print(f"[{idx}/{len(files)}] {out.name} ({framed.width}x{framed.height}){tag}")
+        else:
+            print(f"Saved {out} ({framed.width}x{framed.height})")
 
 
 if __name__ == "__main__":

@@ -67,6 +67,13 @@ Pick the one command that matches:
 ~/.icpc-venv/bin/python "$SKILL/scripts/frame_photo.py" raw_photos/ framed_photos/ --csv badges.csv --max-dim 1400
 ```
 
+**Crop to a fixed shape** only when the user asks for one: a ratio (`4:5`, `1:1`, `16:9`) or a "story" (`9:16`). Not asked → no crop, every photo keeps its own shape.
+
+1. Get each photo's size after rotation: `~/.icpc-venv/bin/python -c "from PIL import Image, ImageOps; import sys; [print(f, ImageOps.exif_transpose(Image.open(f)).size) for f in sys.argv[1:]]" raw_photos/*`
+2. Open the photo. Find the smallest box that holds every person, plus any certificate, screen or sign that tells the story ([cropping.md](./references/cropping.md) has what to keep per photo type). Write it as `LEFT,TOP,RIGHT,BOTTOM` pixels: estimate each edge as a fraction of width/height, multiply by the size from step 1.
+3. One photo: add `--aspect 4:5 --keep-box L,T,R,B`. Album: add `aspect` and `keep_box` columns to the CSV (empty `keep_box` = whole photo on blue padding).
+4. Check the output: nobody cut at an edge. Someone cut → make the box bigger and rerun.
+
 Album with subfolders: run the folder command once per subfolder, into a matching output subfolder.
 
 Script output to act on:
