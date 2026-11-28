@@ -1,0 +1,17 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "icpchue-creative",
+  "displayName": "ICPC HUE Creative",
+  "description": "Session PowerPoints, blue event photo frames, and chaptered lesson videos in the ICPC HUE Season 2026/2027 brand.",
+  "version": "1.1.0",
+  "author": { "name": "ICPC HUE Community" },
+  "logo": "brand/assets/logo-icpc-hue.png",
+  "homepage": "https://github.com/YUST777/icpchue-creative-skills",
+  "repository": "https://github.com/YUST777/icpchue-creative-skills",
+  "license": "MIT",
+  "suggestedPrompts": [
+    "Use icpc-session-deck to build the PowerPoint for session 06 from session-materials/",
+    "Use icpc-photo-frame on raw_photos/ and save to framed_photos/",
+    "Use icpc-lesson-video to edit session_raw.mp4 into a chaptered video"
+  ]
+}

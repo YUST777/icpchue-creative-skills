@@ -1,33 +1,85 @@
 ---
 name: icpc-photo-frame
-description: Apply the official ICPC HUE blue gradient, institutional logos, and optional confirmed event or award badges to individual event photos or complete albums.
+description: Put the official ICPC HUE Season 2026/2027 blue frame (gradient, Faculty of AI, HUE and ICPC HUE logos, optional yellow award badge) on one event photo or a whole album. Use for any ICPC HUE event photo, winners photo, or social media album.
 ---
 
-# ICPC HUE Blue Photo Frames
+# ICPC HUE Blue Photo Frame
 
-Apply the Season 2026/2027 frame to copies of the supplied photos. Preserve the event and the people in the shot. Use the [before and after examples](./references/visual-examples.png) for the visual target and the [frame specification](./references/frame-spec.md) if you need to adapt the layout or implement it in another tool.
+Follow these steps in order. `SKILL` means the folder that contains this `SKILL.md`. Use its absolute path in commands.
 
-## Decide what each photo needs
+## Golden rules
 
-- **Regular event coverage.** Use the clean frame with the Faculty of AI emblem at top left, HUE mark at top right, and ICPC HUE lockup at bottom left. Keep the Royal Deep Blue `#0A3396` scrims at the top and bottom.
-- **Confirmed winners or labeled photos.** Add the optional yellow title and white subtitle at bottom right only where the brief or verified records identify the photo. Match badge CSV rows to the exact filenames. Leave unclear shots clean and flag unmatched entries.
-- **Tight crops or portraits.** Preview the shots with the least space around faces. Preserve the aspect ratio by default. Where a lockup covers a face, try a roomier crop or padding on a copy when appropriate. If badge text competes with the lockup, shorten the text with the same meaning or omit the optional badge.
-- **Mixed albums.** Work from the supplied event grouping. Keep the source originals in place. Use a new output directory and check for shared filename stems, since the batch script exports each image as a JPG named after its stem. Choose the delivery size for the intended use. Keeping the original dimensions suits print or archival copies, while 1400 px on the longest edge is a useful social size.
+1. **Never touch the originals.** Always write to a new output folder.
+2. **Badges only from confirmed labels.** A badge (`1ST PLACE`, team name ...) goes on a photo only when the user's brief or CSV names that exact file. Never guess who won from the picture.
+3. **Never crop or retouch people** unless the user asks.
 
-## Available tool
-
-[`scripts/frame_photo.py`](./scripts/frame_photo.py) uses Python 3, Pillow, and NumPy. Install from [requirements.txt](./scripts/requirements.txt) if needed. The logo PNGs and fonts are bundled. The script handles EXIF rotation and adapts the frame to the photo's orientation.
-
-Run from the skill directory, or use the script's absolute path.
+## Step 1. Setup (once per machine)
 
 ```bash
-python3 scripts/frame_photo.py raw.jpg framed.jpg
-python3 scripts/frame_photo.py raw.jpg framed.jpg --badge-title "1ST PLACE" --badge-sub "Team name"
-python3 scripts/frame_photo.py raw_album/ framed_album/ --csv badges.csv --max-dim 1400
+python3 -m pip install -r "$SKILL/scripts/requirements.txt"
 ```
 
-The CSV columns are `filename`, `badge_title`, and `badge_sub`. See [batch-example.csv](./references/batch-example.csv). The batch command reads one folder level. For an album organized into subfolders, process each intended folder into its corresponding output folder.
+Fonts and logos are bundled. Nothing else is needed.
 
-## Delivery
+## Step 2. Collect inputs
 
-Return the framed image or album. Compare the output count with the requested inputs and account for skipped or unsupported files. Inspect the output at delivery size, including the orientations and badge variants present in the job. Confirm the logos and labels are legible and faces are clear. Mention any photos that need a source crop or confirmed label.
+| Input | Default if not given |
+|---|---|
+| Photo file or folder | required: ask |
+| Output folder | `<input folder>_framed/` |
+| Use | social media → `--max-dim 1400`; print/archive → no `--max-dim` |
+| Badges | none (clean frame) |
+
+Badges given as a list in chat? Write them to `badges.csv` yourself:
+
+```csv
+filename,badge_title,badge_sub
+IMG_001.jpg,1ST PLACE,Team 2MA
+IMG_004.jpg,CERTIFICATES,ECPC 2026 Qualifications
+```
+
+`filename` is the exact file name (or the name without extension). Leave both badge cells empty for a clean frame. Example: [batch-example.csv](./references/batch-example.csv).
+
+## Step 3. Run
+
+Pick the one command that matches:
+
+```bash
+# one photo, clean
+python3 "$SKILL/scripts/frame_photo.py" raw.jpg framed.jpg --max-dim 1400
+
+# one photo, with badge
+python3 "$SKILL/scripts/frame_photo.py" raw.jpg framed.jpg --badge-title "1ST PLACE" --badge-sub "Team 2MA" --max-dim 1400
+
+# whole folder (one level, not subfolders), badges from CSV
+python3 "$SKILL/scripts/frame_photo.py" raw_photos/ framed_photos/ --csv badges.csv --max-dim 1400
+```
+
+Album with subfolders: run the folder command once per subfolder, into a matching output subfolder.
+
+Script output to act on:
+- `WARNING: CSV rows with no matching photo: ...` → list these names to the user in the handoff.
+- `Two inputs share a name ...` → stop. Copy the inputs to a temp folder with unique names, run again on that copy.
+- `No images found` → wrong folder; check the path.
+
+Output is always `.jpg`, named after the input. Supported inputs: jpg, jpeg, png, webp, bmp, tif, tiff. HEIC is not supported: convert first (`heif-convert` on Linux, `sips -s format jpeg` on macOS).
+
+## Step 4. Check
+
+1. Count: number of output files = number of supported input files. Name any skipped file.
+2. Open at least one landscape, one portrait and every badged photo. Confirm:
+   - [ ] All three logos visible and sharp, not on a face.
+   - [ ] Badge text fully inside the photo, not touching the ICPC HUE lockup on the left.
+   - [ ] Faces are not hidden by the bottom gradient.
+3. Problem found:
+   - Logo covers a face → leave the photo clean and list it as "needs a looser source crop".
+   - Badge text too long (hits the left lockup) → shorten it with the same meaning (e.g. `Team El5odr Squad` → `Team El5odr`), rerun that one photo.
+
+## Step 5. Hand over
+
+Send the output folder (or the single photo). Message, three short lines:
+1. `N photos framed, M with badges.`
+2. Unmatched CSV rows or skipped files, or "none".
+3. Photos that need a different source crop, or "none".
+
+Frame math and colors, for rebuilding it in another tool: [frame-spec.md](./references/frame-spec.md). Look target: [visual-examples.png](./references/visual-examples.png).

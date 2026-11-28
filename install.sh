@@ -21,6 +21,9 @@ install_to() {
     cp -r "$ROOT/skills/$s" "$target/$s"
     echo "  ✓ Installed $s -> $target/$s"
   done
+  if command -v npm >/dev/null; then
+    npm --prefix "$target/icpc-session-deck/scripts" install --silent && echo "  ✓ Deck dependencies installed"
+  fi
 }
 
 case "${1:---antigravity}" in
@@ -54,7 +57,4 @@ case "${1:---antigravity}" in
 esac
 
 echo ""
-echo "Done! Next: install optional runtime dependencies:"
-echo "  • PowerPoint decks : cd skills/icpc-session-deck/scripts && npm install"
-echo "  • Photo frames     : pip install -r skills/icpc-photo-frame/scripts/requirements.txt"
-echo "  • Lesson videos    : requires ffmpeg, ffprobe, Python Pillow, and Node 22+ (HyperFrames)"
+echo "Done. Each skill's Step 1 lists the system tools it needs (LibreOffice, FFmpeg, Node, Python packages)."

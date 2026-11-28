@@ -9,12 +9,13 @@ Node.js 18+ runs the generator. From the skill directory, install dependencies a
 ```bash
 npm --prefix scripts install
 node references/example-session-04.js /path/to/session-04.pptx
+node references/example-session-05.js /path/to/session-05.pptx
 bash scripts/render_preview.sh /path/to/session-04.pptx /path/to/new-preview
 ```
 
 The preview helper uses LibreOffice, Poppler and Pillow. Use a new preview directory for each build. Open the individual PNGs for slides with dense code or small labels.
 
-For a new deck, import `scripts/lib.js` and, for staged reveals, `scripts/anim.js` using paths relative to your generator. `D.cover()` and `D.closing()` use the packaged artwork. `D.save(outputPath)` writes the editable PowerPoint. The Ad-Hoc example uses original instructor and problem screenshots that must be supplied separately. Its source also works as a reference for diagram layout.
+For a new deck, copy `scripts/new-deck.js` into the work folder and run it with `SKILL=<skill folder> node session-NN.js out.pptx`. `D.cover()` and `D.closing()` use the packaged artwork. `D.save(outputPath)` writes the editable PowerPoint. The Ad-Hoc example reads its screenshots from `references/example-05-screenshots/`.
 
 ---
 

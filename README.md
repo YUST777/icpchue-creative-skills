@@ -1,19 +1,65 @@
 # ICPC HUE Creative Skills
 
-Three skills for the ICPC HUE creative team. Each includes the brand references and tools needed to produce the work. The agent adapts the approach to the instructor's material, the photos, or the recording.
+One plugin, three skills for the ICPC HUE creative team. Each skill is a step-by-step procedure with its own scripts, fonts and logos, so the agent follows it without guessing.
 
-| Job | Skill | Deliverable |
+| Job | Skill | You get |
 |---|---|---|
-| Present a training session | [`icpc-session-deck`](skills/icpc-session-deck/SKILL.md) | Editable 16:9 PowerPoint, with click reveals where they help teach |
-| Brand event photos | [`icpc-photo-frame`](skills/icpc-photo-frame/SKILL.md) | Blue-framed photo or album, with optional badges from confirmed labels |
-| Edit a full recorded session | [`icpc-lesson-video`](skills/icpc-lesson-video/SKILL.md) | Clean 1080p MP4 with ICPC HUE graphics and a YouTube chapter list |
+| Slides for a training session | [`icpc-session-deck`](skills/icpc-session-deck/SKILL.md) | Editable 16:9 PowerPoint, click reveals, answers in speaker notes |
+| Blue frame on event photos | [`icpc-photo-frame`](skills/icpc-photo-frame/SKILL.md) | Framed photo or album, optional award badges |
+| Edit a recorded session | [`icpc-lesson-video`](skills/icpc-lesson-video/SKILL.md) | Clean 1080p MP4 + YouTube chapter list |
 
 ## Install
 
-```bash
-npx skills add YUST777/icpchue-creative-skills
+### Claude Code
+
+In Claude Code, run:
+
+```
+/plugin marketplace add YUST777/icpchue-creative-skills
+/plugin install icpchue-creative@icpchue-creative-skills
 ```
 
-To install from a clone, run `./install.sh --codex`, `./install.sh --claude`, or `./install.sh --antigravity`. Use `./install.sh --workspace /path/to/project` for a workspace install. The script replaces existing copies of these skill folders. Dependencies for the packaged tools are documented in each skill.
+On Claude Code 2.1.275 or later, one line does both:
 
-Tell your agent which job you need and point it to the actual files. The [coworker guide](docs/COWORKER-GUIDE.md) has prompts to start with. See the [Season 2026/2027 brand guide](brand/ICPC-HUE-Brand-Guide.md) for the shared colors, marks, and typography.
+```
+/plugin install icpchue-creative --marketplace YUST777/icpchue-creative-skills
+```
+
+Update later with `/plugin marketplace update icpchue-creative-skills`.
+
+### Antigravity
+
+CLI:
+
+```bash
+agy plugin install https://github.com/YUST777/icpchue-creative-skills
+```
+
+Antigravity app or IDE: clone the repo into the global plugins folder, then restart Antigravity.
+
+```bash
+git clone https://github.com/YUST777/icpchue-creative-skills ~/.gemini/config/plugins/icpchue-creative
+```
+
+For one project only, clone it into `<project>/.agents/plugins/icpchue-creative` instead.
+
+### Skills only (any agent)
+
+```bash
+git clone https://github.com/YUST777/icpchue-creative-skills && cd icpchue-creative-skills
+./install.sh --claude        # or --antigravity, --codex, --all, --workspace /path/to/project
+```
+
+## Tools each skill needs
+
+Each skill's Step 1 has the exact install commands. In short:
+
+| Skill | Needs |
+|---|---|
+| `icpc-session-deck` | Node.js 18+, LibreOffice, Poppler (`pdftoppm`), Python 3 + Pillow |
+| `icpc-photo-frame` | Python 3 + Pillow + NumPy |
+| `icpc-lesson-video` | FFmpeg (libx264, libvpx-vp9), Node.js 22+, Python 3 + Pillow, `faster-whisper` |
+
+## Use
+
+Name the skill and point at the files. Copy-paste prompts are in the [coworker guide](docs/COWORKER-GUIDE.md). Brand colors and marks: [brand guide](brand/ICPC-HUE-Brand-Guide.md).

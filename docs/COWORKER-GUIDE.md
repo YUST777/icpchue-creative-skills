@@ -1,24 +1,39 @@
 # ICPC HUE Creative Team Guide
 
-Start with the files and the result you want. Include any instructor requirements, photo labels, or moments that should stay in a recording. The agent uses the matching skill to choose the tools and layout, then checks the result before handing it over.
+Install the plugin first (see the [README](../README.md)). Then paste one of the prompts below and change the file names. The agent follows the skill step by step, checks the result, and ends with a short handoff: what it made, and any questions.
 
 ## Session PowerPoint
 
-> Use `icpc-session-deck` to make an editable ICPC HUE PowerPoint for this session. The instructor's outline, code, and whiteboard photos are in `session-materials/`. Follow the teaching order and keep the instructor's examples. Add a click reveal where it helps explain an intermediate step.
+> Use `icpc-session-deck`. Session 06, Level 0, title "Time Complexity & Ad-hoc". The instructor's outline, code, whiteboard photos and voice notes are in `session-materials/`. Save the deck in `out/`.
 
-Give the session number and level if they aren't in the materials. For a small change, send the current PPTX and identify the slide or example. Open the result in slideshow mode when you need to rehearse a reveal.
-[sample slides](../skills/icpc-session-deck/references/visual-examples.png)
+What to send the agent:
+- The instructor's outline (text or photo), all `.cpp` files, whiteboard photos, voice notes, problem links.
+- Session number, level and title.
+
+What you get: an editable `.pptx`, and a list of questions for the instructor if something was unclear. Open it in PowerPoint slideshow mode once to check the click animations.
+
+Small change: "Use `icpc-session-deck`. In `out/session-06.pptx`, slide 12, change the example to a = {3, 1, 4}."
+
+[Sample slides](../skills/icpc-session-deck/references/visual-examples.png)
 
 ## Blue event photo frame
 
-> Use `icpc-photo-frame` on `raw_photos/`. Keep the originals and save the framed copies in `framed_photos/`. The confirmed award labels are in `badges.csv`. These are for social media.
+> Use `icpc-photo-frame` on `raw_photos/`. Save to `framed_photos/`. For social media. Badges: IMG_001.jpg = 1ST PLACE / Team 2MA, IMG_002.jpg = 2ND PLACE / Team El5odr.
 
-The same skill handles one photo, a whole folder, or a mixed album. Tell the agent if the photos are for print or if any shot needs to keep its full framing.
-[before and after](../skills/icpc-photo-frame/references/visual-examples.png)
+What to send: the photo folder, whether it's for social media or print, and the exact file name for every badge. No badge list = clean frames only.
+
+What you get: framed copies (originals untouched) and a list of anything skipped or unmatched.
+
+[Before and after](../skills/icpc-photo-frame/references/visual-examples.png)
 
 ## Full session video
 
-> Use `icpc-lesson-video` to edit `session_raw.mp4` into a full ICPC HUE session video with YouTube chapters. Keep the practice pauses where the instructor gives students time to solve. The agenda in `outline.md` is a reference for chapter titles. Check the recording for the actual transitions.
+> Use `icpc-lesson-video` to edit `session_raw.mp4`. Session #06, "Time Complexity & Ad-hoc". The agenda is in `outline.md`.
 
-If you have only a targeted change, give the master or edit project and the affected timestamps. For a full cut, review the final MP4 and chapter text together before uploading.
-[video examples](../skills/icpc-lesson-video/references/visual-examples.png)
+What to send: the recording, session number and title, the agenda if you have it, and any part you want kept or removed.
+
+What you get: `session_final.mp4`, the YouTube chapter list as text, and a list of moments the agent kept because it was unsure. Watch the cuts it lists before uploading.
+
+Small change: "Use `icpc-lesson-video` in `edits/session06`. Rename chapter 3 to 'Prefix Sum' and re-render."
+
+[Video examples](../skills/icpc-lesson-video/references/visual-examples.png)

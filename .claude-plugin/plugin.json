@@ -1,0 +1,10 @@
+{
+  "name": "icpchue-creative",
+  "version": "1.1.0",
+  "description": "ICPC HUE creative team: session PowerPoints, blue event photo frames, and chaptered lesson videos in the Season 2026/2027 brand.",
+  "author": { "name": "ICPC HUE Community" },
+  "homepage": "https://github.com/YUST777/icpchue-creative-skills",
+  "repository": "https://github.com/YUST777/icpchue-creative-skills",
+  "license": "MIT",
+  "keywords": ["icpc", "pptx", "photo-frame", "video", "brand"]
+}

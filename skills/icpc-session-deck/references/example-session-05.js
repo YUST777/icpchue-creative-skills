@@ -1,9 +1,9 @@
 // ICPC HUE — Session 05: Time Complexity & ADHOCS — Karen & Coffee (CF 816B).
 // Content is only the instructor's notes (steps 1-4), the blue-pen drawings and the instructor's code.
-// Usage: node references/example-session-05.js output.pptx /path/to/original/screenshots
+// Usage: node references/example-session-05.js output.pptx [screenshot dir, default: references/example-05-screenshots]
 const fs = require("fs");
 const path = require("path");
-const screenshots = process.argv[3];
+const screenshots = process.argv[3] || path.join(__dirname, "example-05-screenshots");
 const screenshotFiles = [
   "ch-A.png", "ch-C.png", "ch-D.png", "ch-E.png",
   "cf816b-legend.png", "cf816b-example.png",

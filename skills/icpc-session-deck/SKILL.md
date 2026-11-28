@@ -1,25 +1,129 @@
 ---
 name: icpc-session-deck
-description: Create or revise editable ICPC HUE training PowerPoints in the season's navy, cool white, and yellow style using instructor notes, code, whiteboard sketches, and contest problems.
+description: Build or revise an editable ICPC HUE training PowerPoint (.pptx) from the instructor's outline, code, whiteboard photos, voice notes and contest problems, in the Season 2026/2027 navy, cool-white and yellow style. Use for any ICPC HUE session slides, slide fixes, or click-by-click animations.
 ---
 
-# ICPC HUE Session PowerPoints
+# ICPC HUE Session PowerPoint
 
-Make the deck the instructor can teach from. Match the session's level, topic order, examples, and amount of detail to the material provided. Use the current session brief for content and a recent approved ICPC HUE deck for visual style.
+Follow these steps in order. Do not skip a step. Do not invent content.
 
-## Choose what belongs on slides
+`SKILL` below means the folder that contains this `SKILL.md`. Use its absolute path in every command.
 
-- **Instructor outline and code.** Align the slides with the outline and preserve the instructor's examples, indexing, and intended exercises. Separate slide-ready excerpts from setup boilerplate. Check outputs, complexity claims, and edge cases against the actual code. Flag a meaningful conflict in the material and keep moving on the parts you can verify.
-- **Whiteboard, voice notes, or screenshots.** Carry over the values, labels, and sequence that matter. Rebuild readable diagrams as editable cells or shapes. Keep original problem screenshots when the instructor wants the statement as shown, and crop them to the useful content. Flag illegible or unavailable details.
-- **Practice and demonstrations.** Keep audience prompts visible and put verified answers in speaker notes or a requested reveal. Link the official problem when supplied. Use click reveals when seeing intermediate states helps explain an operation. A compact static example is often enough.
-- **Revisions.** Start from the deck the user names. Preserve the section order and slide style unless the user asks for a change. Inspect the surrounding slides and retest any animation touched by the edit.
+## Golden rules
 
-## ICPC HUE look
+1. **Only the instructor's material goes on slides.** Use the instructor's topics, order, examples, numbers, indexing and code. Never add a topic, example, problem or explanation that is not in the material.
+2. **Missing or unreadable detail = ask, do not guess.** Put the question in your final message. Build the rest.
+3. **Code is copied exactly.** Same variable names, same comments. Only remove `#include`, `using namespace`, template boilerplate and `main()` scaffolding when the instructor did not ask to show them.
+4. **Answers to audience questions go in speaker notes** (`s.addNotes(...)`), never on the slide, unless the instructor asks for a reveal.
+5. **One problem = at most 6 slides.** Statement, idea, steps, code. Merge thin slides.
 
-Use 16:9, the ICPC HUE marks, navy and cool white surfaces, and yellow for meaningful emphasis such as an active cell or line of code. Use Noto Sans for slide text and Courier New for editable C++. Choose light and dark slides around teaching sections and fit the cover, dividers, and closing to the scope. Set Arabic text right-to-left and keep code, indices, and URLs left-to-right.
+## Step 1. Setup (once per machine)
 
-[Visual examples](./references/visual-examples.png) show the intended look. Use the [design system and component API](./references/design-system.md) for layout measurements, brand assets, and the packaged PowerPoint tooling. The [Strings & Functions example](./references/example-session-04.js) is runnable. The [Ad-Hoc example](./references/example-session-05.js) shows how to present stepwise diagrams and uses separately supplied screenshots.
+```bash
+npm --prefix "$SKILL/scripts" install
+command -v libreoffice soffice pdftoppm python3
+python3 -c "import PIL"
+```
 
-## Delivery
+Missing tool? Linux: `sudo apt install libreoffice poppler-utils && pip install pillow`. macOS: `brew install --cask libreoffice && brew install poppler && pip3 install pillow`. Node.js 18+ is required.
 
-Return the editable PPTX. Render the deck and inspect every slide for blank pages, clipped or wrapped code, unreadable screenshots, and misplaced diagrams. Check Arabic punctuation alongside Latin names and numbers. Play a changed reveal in a viewer that supports PowerPoint animations when available. A static preview checks layout. If animation playback could not be checked, say so at handoff.
+## Step 2. Collect inputs
+
+You need all of these. If one is missing, ask once in a single message, listing everything missing:
+
+| Input | Example |
+|---|---|
+| Session number and level | Session 06, Level 0 |
+| Session title | Time Complexity & Ad-hoc |
+| Materials folder | outline, `.cpp` files, whiteboard photos, voice notes, problem links |
+| Output folder | `out/` (default: `./out`) |
+
+Voice notes: transcribe locally (for example `faster-whisper`), never upload without the user's OK.
+
+## Step 3. Write the slide plan
+
+Make `slide-plan.md` in the work folder. One line per slide, in the instructor's order:
+
+```
+01 cover        | Session 06 · Level 0 | Time Complexity & Ad-hoc
+02 agenda       | items from the outline, same order
+03 divider      | 00 Topic A
+04 concept      | <title> | source: outline line 3 + code a.cpp lines 5-20
+05 reveal       | <title> | steps: 3 clicks, from whiteboard photo 2
+06 question     | What is the output? | answer in notes
+..
+NN closing
+```
+
+Map each piece of material to a slide type with this table:
+
+| Material | Slide type | Helper |
+|---|---|---|
+| Outline topic heading | divider | `divider(section, "00", title, sub)` |
+| Explanation + code | concept: code left, notes right | `code()` + `rows()` |
+| Array / prefix sum / diff array drawing | cells, one row per state | `cells(..., { hi: [i] })` |
+| Step-by-step drawing | reveal, one click per step | `anim()` + `s.step = n` |
+| Right vs wrong approach | compare | `compare()` |
+| Function list / complexity list | table | `table()` |
+| "What is the output?" | question, answer in notes | `code()` + `s.addNotes()` |
+| Problem statement (CF, HackerRank, sheet) | screenshot of the statement, cropped | `s.addImage({ path, x, y, w, h })` |
+
+Every slide line must name its source in the material. A slide with no source is deleted.
+
+## Step 4. Write the generator
+
+```bash
+mkdir -p work && cp "$SKILL/scripts/new-deck.js" work/session-NN.js
+```
+
+Fill in `session-NN.js` from `slide-plan.md`. The starter already shows the cover, agenda, divider, concept, reveal, question and closing patterns. For more patterns copy from:
+
+- `$SKILL/references/example-session-04.js`: strings and functions, tables, compare cards, cells.
+- `$SKILL/references/example-session-05.js`: game slides, prefix sum and difference array reveals, problem screenshots.
+
+Layout numbers, colors and every helper's arguments: [design-system.md](./references/design-system.md). Stay inside the safe box `x 0.60–12.73 in`, `y 2.40–7.00 in`.
+
+Style rules:
+- `LIGHT` and `DARK` frames alternate by section. Dividers are always navy.
+- Yellow (`C.YEL`) only for the one thing to look at: the active cell, the key code line (`!` prefix).
+- Arabic text: add `rtlMode: true, align: "right"`. Code, indices and URLs stay left-to-right.
+- Cover title longer than ~16 characters per line: `size: 50`.
+
+## Step 5. Build
+
+```bash
+SKILL="$SKILL" node work/session-NN.js out/ICPC-HUE-Session-NN-Topic.pptx
+```
+
+It must print `wrote ...`. Any error: fix the generator and run again.
+
+## Step 6. Check every slide
+
+```bash
+bash "$SKILL/scripts/render_preview.sh" out/ICPC-HUE-Session-NN-Topic.pptx out/preview-NN
+```
+
+Open `out/preview-NN/contact_sheet.png`, then open each `slide-*.png` that has code or small text. Fix and rebuild until all are true:
+
+- [ ] No blank or near-empty slide.
+- [ ] No code line cut off or wrapped. Long code: lower `size` (min 11) or split the slide.
+- [ ] No text overlapping another element or leaving the slide.
+- [ ] Screenshots readable at full-slide view.
+- [ ] Arabic reads right-to-left; Latin names and numbers in Arabic lines in the right place.
+- [ ] Slide order matches `slide-plan.md` and the instructor's outline.
+- [ ] Every output in notes is verified: compile and run the instructor's code (`g++ -O2 x.cpp && ./a.out`) when code is given.
+
+The preview cannot play animations. Say so in the handoff.
+
+## Step 7. Hand over
+
+Send the `.pptx`. In the message, write exactly three short parts:
+1. Slide count and section list.
+2. Questions for the instructor (unclear or missing material). Write "none" if none.
+3. "Animations were not played back; check them in PowerPoint slideshow mode."
+
+## Revising an existing deck
+
+1. Use the generator `.js` if it exists. Change only the slides the user named, rebuild, rerun Step 6.
+2. Only a `.pptx` exists: edit it with `python-pptx`, or rebuild just those slides. Keep every other slide unchanged.
+3. Never reorder or restyle slides the user did not mention.

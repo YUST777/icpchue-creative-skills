@@ -29,7 +29,7 @@ import argparse
 import csv
 from pathlib import Path
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageFile, ImageFilter, ImageFont, ImageOps
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ASSETS_DIR = SCRIPT_DIR.parent / "assets"
@@ -281,6 +281,8 @@ def _save_image(im: Image.Image, dst: Path, quality: int) -> None:
     dst.parent.mkdir(parents=True, exist_ok=True)
     ext = dst.suffix.lower()
     if ext in (".jpg", ".jpeg"):
+        # optimize=True needs the whole encoded image in one block, or Pillow raises "broken data stream".
+        ImageFile.MAXBLOCK = max(ImageFile.MAXBLOCK, im.width * im.height * 4)
         im.save(dst, quality=quality, subsampling=0, optimize=True)
     elif ext == ".webp":
         im.save(dst, quality=quality, method=6)
@@ -324,6 +326,14 @@ def main() -> None:
         files = sorted(f for f in args.src.iterdir() if f.is_file() and f.suffix.lower() in IMAGE_EXTS)
         if not files:
             raise SystemExit(f"No images found in {args.src}")
+        stems = [f.stem for f in files]
+        dupes = sorted({x for x in stems if stems.count(x) > 1})
+        if dupes:
+            raise SystemExit(f"Two inputs share a name and would overwrite one output JPG: {', '.join(dupes)}. Rename them first.")
+        names = {f.name for f in files} | set(stems)
+        unmatched = [k for k in badges if k not in names]
+        if unmatched:
+            print(f"WARNING: CSV rows with no matching photo: {', '.join(unmatched)}")
         args.dst.mkdir(parents=True, exist_ok=True)
         for idx, fp in enumerate(files, 1):
             bt, bs = badges.get(fp.name, badges.get(fp.stem, (args.badge_title, args.badge_sub)))

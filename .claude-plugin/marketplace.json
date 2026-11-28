@@ -1,0 +1,13 @@
+{
+  "name": "icpchue-creative-skills",
+  "owner": { "name": "ICPC HUE Community" },
+  "metadata": { "description": "ICPC HUE creative team plugins." },
+  "plugins": [
+    {
+      "name": "icpchue-creative",
+      "source": "./",
+      "description": "Session PowerPoints, blue event photo frames, and chaptered lesson videos in the ICPC HUE brand.",
+      "version": "1.1.0"
+    }
+  ]
+}
