@@ -19,6 +19,8 @@ Follow these steps in order.
 1. **Never touch the originals.** Always write to a new output folder.
 2. **Badges only from confirmed labels.** A badge (`1ST PLACE`, team name ...) goes on a photo only when the user's brief or CSV names that exact file. Never guess who won from the picture.
 3. **Never crop or retouch people** unless the user asks.
+4. **Never frame a photo twice.** Before Step 3, open every input. A photo that already has any of these is *not* framed: a colored bar along the top or bottom edge, ICPC HUE / HUE / Faculty of AI logos, social media icons, a website or handle (`icpchue.com`, `@icpchue`), a sponsor strip. Move it out of the run (copy the clean ones to `<input>_raw_ok/` and run on that folder) and list it in the handoff as "already framed, send the original".
+5. **Mirrored photos** (signs or text read backwards, typical of front-camera selfies): frame them, and list them in the handoff as "mirrored, flip the original?". Never flip without the user's yes.
 
 ## Step 1. Setup (once per machine)
 
@@ -81,6 +83,7 @@ Output is always `.jpg`, named after the input. Supported inputs: jpg, jpeg, png
    - [ ] All three logos visible and sharp, not on a face.
    - [ ] Badge text fully inside the photo, not touching the ICPC HUE lockup on the left.
    - [ ] Faces are not hidden by the bottom gradient.
+   - [ ] No old bar, logo, icon or sponsor strip under the new logos. If you see one, golden rule 4 was missed: delete that output and list the photo.
 3. Problem found:
    - Logo covers a face → keep the framed photo as is and list it in the handoff as "logo covers a face, needs a looser source photo".
    - Badge text too long (hits the left lockup) → drop the last word of `badge_sub` (e.g. `Team El5odr Squad` → `Team El5odr`) and rerun that one photo; repeat until it fits. Never change `badge_title`.
@@ -90,6 +93,6 @@ Output is always `.jpg`, named after the input. Supported inputs: jpg, jpeg, png
 Send the output folder (or the single photo). Message, three short lines:
 1. `N photos framed, M with badges.`
 2. Unmatched CSV rows or skipped files, or "none".
-3. Photos that need a different source crop, or "none".
+3. Photos skipped as already framed, mirrored photos, and photos that need a different source crop, or "none".
 
 Frame math and colors, for rebuilding it in another tool: [frame-spec.md](./references/frame-spec.md). Look target: [visual-examples.png](./references/visual-examples.png).
