@@ -1,0 +1,11 @@
+00:00 Overview
+00:10 Functions Review & Whiteboard
+21:58 Pass by Value vs Reference
+31:10 Functions Challenge & Scope
+38:00 Introduction to Prefix Sums
+52:32 Problem A: Range Sum Queries
+1:06:01 Prefix Sum Implementation
+1:24:07 Handling 64-Bit Overflows
+1:32:15 Problem C: Range Add Updates
+1:49:43 Difference Array & Partial Sum
+2:08:20 Reconstructing Arrays & Summary

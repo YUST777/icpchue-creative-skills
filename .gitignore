@@ -1,0 +1,16 @@
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+Thumbs.db
+out/
+preview/
+verification/
+*.mp4
+*.webm
+*.wav
+*.mp3
+*.pptx
+*.pdf
+!.gitkeep

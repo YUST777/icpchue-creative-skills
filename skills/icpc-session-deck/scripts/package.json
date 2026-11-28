@@ -1,0 +1,10 @@
+{
+  "name": "icpc-session-deck",
+  "version": "1.0.0",
+  "description": "ICPC HUE Navy/Yellow PowerPoint session deck generator with click-by-click OOXML animations",
+  "main": "lib.js",
+  "dependencies": {
+    "jszip": "^3.10.1",
+    "pptxgenjs": "^4.0.1"
+  }
+}
