@@ -7,7 +7,12 @@ description: Build or revise an editable ICPC HUE training PowerPoint (.pptx) fr
 
 Follow these steps in order. Do not skip a step. Do not invent content.
 
-`SKILL` below means the folder that contains this `SKILL.md`. Use its absolute path in every command.
+## Before you start
+
+- `SKILL` = the absolute path of the folder that holds this `SKILL.md`. Start every shell command with `SKILL=/that/absolute/path` (set it again in each new shell).
+- Windows: run every command inside WSL (Ubuntu). macOS and Linux: a normal terminal.
+- Run commands with `bash` (not `sh`).
+- Python: always run `~/.icpc-venv/bin/python` (made in Step 1). Never `pip install` into the system Python.
 
 ## Golden rules
 
@@ -21,8 +26,10 @@ Follow these steps in order. Do not skip a step. Do not invent content.
 
 ```bash
 npm --prefix "$SKILL/scripts" install
-command -v libreoffice soffice pdftoppm python3
-python3 -c "import PIL"
+command -v libreoffice || command -v soffice   # one must print a path
+command -v pdftoppm
+python3 -m venv ~/.icpc-venv            # skip if ~/.icpc-venv already exists
+~/.icpc-venv/bin/pip install -q pillow
 ```
 
 Install the slide font **Noto Sans** (bundled in `$SKILL/assets/fonts/`), or slides render in a fallback font:
@@ -37,7 +44,7 @@ cp "$SKILL"/assets/fonts/*.ttf ~/Library/Fonts/
 
 The instructor's PC needs Noto Sans too. If it is missing there, send the two `.ttf` files with the deck.
 
-Missing tool? Linux: `sudo apt install libreoffice poppler-utils && pip install pillow`. macOS: `brew install --cask libreoffice && brew install poppler && pip3 install pillow`. Node.js 18+ is required.
+Missing tool? Linux: `sudo apt install libreoffice poppler-utils `. macOS: `brew install --cask libreoffice && brew install poppler `. Node.js 18+ is required.
 
 ## Step 2. Collect inputs
 
@@ -48,9 +55,19 @@ You need all of these. If one is missing, ask once in a single message, listing 
 | Session number and level | Session 06, Level 0 |
 | Session title | Time Complexity & Ad-hoc |
 | Materials folder | outline, `.cpp` files, whiteboard photos, voice notes, problem links |
-| Output folder | `out/` (default: `./out`) |
+| Output folder | default `./out` |
 
-Voice notes: transcribe locally (for example `faster-whisper`), never upload without the user's OK.
+Output file name, always: `ICPC-HUE-Session-NN-Topic-Words.pptx` (two-digit session number, title words joined by `-`, no `&`). Example: `ICPC-HUE-Session-06-Time-Complexity-Adhoc.pptx`.
+
+Voice notes: transcribe on this machine, never upload them. One-time: `~/.icpc-venv/bin/pip install -q faster-whisper numpy`. Then, per file:
+
+```bash
+ffmpeg -nostdin -loglevel error -y -i note.ogg -ac 1 -ar 16000 -f f32le note.raw
+~/.icpc-venv/bin/python -c "
+import numpy as np; from faster_whisper import WhisperModel
+m = WhisperModel('medium', device='cpu', compute_type='int8')
+print(' '.join(s.text for s in m.transcribe(np.fromfile('note.raw', dtype=np.float32), vad_filter=True)[0]))" > note.txt
+```
 
 ## Step 3. Write the slide plan
 
@@ -78,7 +95,8 @@ Map each piece of material to a slide type with this table:
 | Right vs wrong approach | compare | `compare()` |
 | Function list / complexity list | table | `table()` |
 | "What is the output?" | question, answer in notes | `code()` + `s.addNotes()` |
-| Problem statement (CF, HackerRank, sheet) | screenshot of the statement, cropped | `s.addImage({ path, x, y, w, h })` |
+| Problem statement screenshot from the instructor | the screenshot, cropped to the statement | `s.addImage({ path, x, y, w, h })` |
+| Problem given only as a link | problem name + link as text, no statement image; ask the user for a screenshot in the handoff | `s.addText()` |
 
 Every slide line must name its source in the material. A slide with no source is deleted.
 
@@ -96,10 +114,11 @@ Fill in `session-NN.js` from `slide-plan.md`. The starter already shows the cove
 Layout numbers, colors and every helper's arguments: [design-system.md](./references/design-system.md). Stay inside the safe box `x 0.60–12.73 in`, `y 2.40–7.00 in`.
 
 Style rules:
-- `LIGHT` and `DARK` frames alternate by section. Dividers are always navy.
+- Slide whose main content is a code card → `frame("DARK", ...)` and `code(..., { fill: C.CARD2 })`. Every other slide → `frame("LIGHT", ...)`. Dividers, cover and closing are navy automatically.
+- Agenda `rows()` gap: `Math.min(1.0, 4.2 / items.length)`.
 - Yellow (`C.YEL`) only for the one thing to look at: the active cell, the key code line (`!` prefix).
-- Arabic text: add `rtlMode: true, align: "right"`. Code, indices and URLs stay left-to-right.
-- Cover title longer than ~16 characters per line: `size: 50`.
+- Language: slides are in English. Use Arabic only where the instructor's material itself is Arabic text; then add `rtlMode: true, align: "right"` to that text box. Code, indices and URLs stay left-to-right.
+- Cover `lines`: at most 2 lines. If any line is longer than 16 characters, add `size: 50`.
 
 ## Step 5. Build
 
@@ -115,6 +134,8 @@ It must print `wrote ...`. Any error: fix the generator and run again.
 bash "$SKILL/scripts/render_preview.sh" out/ICPC-HUE-Session-NN-Topic.pptx out/preview-NN
 ```
 
+It must print `Rendered N slides`. Ignore `javaldx` and `libpng warning: iCCP` lines.
+
 Open `out/preview-NN/contact_sheet.png`, then open each `slide-*.png` that has code or small text. Fix and rebuild until all are true:
 
 - [ ] No blank or near-empty slide.
@@ -123,7 +144,7 @@ Open `out/preview-NN/contact_sheet.png`, then open each `slide-*.png` that has c
 - [ ] Screenshots readable at full-slide view.
 - [ ] Arabic reads right-to-left; Latin names and numbers in Arabic lines in the right place.
 - [ ] Slide order matches `slide-plan.md` and the instructor's outline.
-- [ ] Every output in notes is verified: compile and run the instructor's code (`g++ -O2 x.cpp && ./a.out`) when code is given.
+- [ ] Every output in notes is verified: compile and run the instructor's code when code is given: `g++ -std=c++17 -O2 x.cpp -o x && ./x < input.txt`, and compare with the notes.
 
 The preview cannot play animations. Say so in the handoff.
 
@@ -137,5 +158,5 @@ Send the `.pptx`. In the message, write exactly three short parts:
 ## Revising an existing deck
 
 1. Use the generator `.js` if it exists. Change only the slides the user named, rebuild, rerun Step 6.
-2. Only a `.pptx` exists: edit it with `python-pptx`, or rebuild just those slides. Keep every other slide unchanged.
+2. Only a `.pptx` exists and the change is text only: `~/.icpc-venv/bin/pip install -q python-pptx`, change that text with `python-pptx`, save as a new file name. Change is layout or new slides: ask the user for the generator `.js`; without it, rebuild the whole deck from the material with Steps 3–6.
 3. Never reorder or restyle slides the user did not mention.

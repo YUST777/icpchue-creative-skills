@@ -5,7 +5,14 @@ description: Put the official ICPC HUE Season 2026/2027 blue frame (gradient, Fa
 
 # ICPC HUE Blue Photo Frame
 
-Follow these steps in order. `SKILL` means the folder that contains this `SKILL.md`. Use its absolute path in commands.
+Follow these steps in order.
+
+## Before you start
+
+- `SKILL` = the absolute path of the folder that holds this `SKILL.md`. Start every shell command with `SKILL=/that/absolute/path` (set it again in each new shell).
+- Windows: run every command inside WSL (Ubuntu). macOS and Linux: a normal terminal.
+- Run commands with `bash` (not `sh`).
+- Python: always run `~/.icpc-venv/bin/python` (made in Step 1). Never `pip install` into the system Python.
 
 ## Golden rules
 
@@ -16,7 +23,8 @@ Follow these steps in order. `SKILL` means the folder that contains this `SKILL.
 ## Step 1. Setup (once per machine)
 
 ```bash
-python3 -m pip install -r "$SKILL/scripts/requirements.txt"
+python3 -m venv ~/.icpc-venv            # skip if ~/.icpc-venv already exists
+~/.icpc-venv/bin/pip install -q -r "$SKILL/scripts/requirements.txt"
 ```
 
 Fonts and logos are bundled. Nothing else is needed.
@@ -46,34 +54,34 @@ Pick the one command that matches:
 
 ```bash
 # one photo, clean
-python3 "$SKILL/scripts/frame_photo.py" raw.jpg framed.jpg --max-dim 1400
+~/.icpc-venv/bin/python "$SKILL/scripts/frame_photo.py" raw.jpg framed.jpg --max-dim 1400
 
 # one photo, with badge
-python3 "$SKILL/scripts/frame_photo.py" raw.jpg framed.jpg --badge-title "1ST PLACE" --badge-sub "Team 2MA" --max-dim 1400
+~/.icpc-venv/bin/python "$SKILL/scripts/frame_photo.py" raw.jpg framed.jpg --badge-title "1ST PLACE" --badge-sub "Team 2MA" --max-dim 1400
 
 # whole folder (one level, not subfolders), badges from CSV
-python3 "$SKILL/scripts/frame_photo.py" raw_photos/ framed_photos/ --csv badges.csv --max-dim 1400
+~/.icpc-venv/bin/python "$SKILL/scripts/frame_photo.py" raw_photos/ framed_photos/ --csv badges.csv --max-dim 1400
 ```
 
 Album with subfolders: run the folder command once per subfolder, into a matching output subfolder.
 
 Script output to act on:
 - `WARNING: CSV rows with no matching photo: ...` → list these names to the user in the handoff.
-- `Two inputs share a name ...` → stop. Copy the inputs to a temp folder with unique names, run again on that copy.
+- `Two inputs share a name ...` (e.g. `IMG_1.jpg` and `IMG_1.png`) → copy the folder to `<input>_unique/`, in the copy rename the second file to `<name>_2.<ext>` (`IMG_1_2.png`), run on the copy. Tell the user the renamed names.
 - `No images found` → wrong folder; check the path.
 
 Output is always `.jpg`, named after the input. Supported inputs: jpg, jpeg, png, webp, bmp, tif, tiff. HEIC is not supported: convert first (`heif-convert` on Linux, `sips -s format jpeg` on macOS).
 
 ## Step 4. Check
 
-1. Count: number of output files = number of supported input files. Name any skipped file.
-2. Open at least one landscape, one portrait and every badged photo. Confirm:
+1. Count: `ls <output folder> | wc -l` must equal the number of supported input files. Name any skipped file.
+2. Album of 30 photos or fewer: open every output. Larger: open one landscape, one portrait, one square (if present) and every badged photo. Confirm:
    - [ ] All three logos visible and sharp, not on a face.
    - [ ] Badge text fully inside the photo, not touching the ICPC HUE lockup on the left.
    - [ ] Faces are not hidden by the bottom gradient.
 3. Problem found:
-   - Logo covers a face → leave the photo clean and list it as "needs a looser source crop".
-   - Badge text too long (hits the left lockup) → shorten it with the same meaning (e.g. `Team El5odr Squad` → `Team El5odr`), rerun that one photo.
+   - Logo covers a face → keep the framed photo as is and list it in the handoff as "logo covers a face, needs a looser source photo".
+   - Badge text too long (hits the left lockup) → drop the last word of `badge_sub` (e.g. `Team El5odr Squad` → `Team El5odr`) and rerun that one photo; repeat until it fits. Never change `badge_title`.
 
 ## Step 5. Hand over
 

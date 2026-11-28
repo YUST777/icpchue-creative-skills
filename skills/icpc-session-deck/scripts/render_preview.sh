@@ -8,14 +8,19 @@ PPTX="${1:?Usage: $0 <deck.pptx> [out_dir]}"
 OUT="${2:-preview}"
 mkdir -p "$OUT"
 
+# Python with Pillow: the shared ICPC venv if it exists, else system python3.
+PY="${PY:-$HOME/.icpc-venv/bin/python}"; [ -x "$PY" ] || PY=python3
+# LibreOffice is "libreoffice" on Linux, "soffice" on macOS.
+LO="$(command -v libreoffice || command -v soffice || echo /Applications/LibreOffice.app/Contents/MacOS/soffice)"
+
 WORK="$(mktemp -d)"
 trap 'rm -rf -- "$WORK"' EXIT
-libreoffice "-env:UserInstallation=file://$WORK/profile" --headless --convert-to pdf --outdir "$WORK" "$PPTX"
+"$LO" "-env:UserInstallation=file://$WORK/profile" --headless --convert-to pdf --outdir "$WORK" "$PPTX"
 PDF="$WORK/$(basename "${PPTX%.*}").pdf"
 pdftoppm -png -r 130 "$PDF" "$WORK/slide"
 cp -- "$PDF" "$WORK"/slide-*.png "$OUT/"
 
-python3 - "$WORK" "$OUT" <<'EOF'
+"$PY" - "$WORK" "$OUT" <<'EOF'
 import sys, math
 from pathlib import Path
 from PIL import Image, ImageDraw
@@ -37,8 +42,9 @@ for idx, p in enumerate(slides):
     im = Image.open(p).convert("RGB").resize((tw, th), Image.Resampling.LANCZOS)
     x, y = pad + c * (tw + pad), pad + r * (th + pad)
     sheet.paste(im, (x, y))
-    draw.rectangle([x + 6, y + 6, x + 42, y + 28], fill=(9, 18, 47))
-    draw.text((x + 12, y + 10), f"{idx+1:02d}", fill=(247, 197, 49))
+    # slide number at bottom-right, so it never hides the logo at top-left
+    draw.rectangle([x + tw - 42, y + th - 28, x + tw - 6, y + th - 6], fill=(9, 18, 47))
+    draw.text((x + tw - 36, y + th - 24), f"{idx+1:02d}", fill=(247, 197, 49))
 
 dest = out / "contact_sheet.png"
 sheet.save(dest, optimize=True)

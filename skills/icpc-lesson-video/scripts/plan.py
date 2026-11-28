@@ -16,7 +16,7 @@ TRIM_START = 60.0    # Snap to end of intro silence (ffmpeg silencedetect)
 END = 3600.0         # Trim post-session chatter / admin announcements
 
 # Opening Session Overview card metadata (rendered dynamically by gen_overlays.py)
-SESSION_EYEBROW = "ICPC HUE 2027 · Session #06"
+SESSION_EYEBROW = "ICPC HUE 2027 · Session #6"
 SESSION_TITLE_LINES = ["Topic Name", "in C++"]
 
 # Dead air (>7.5s), audio checks, and tech hiccups to cut (original seconds)

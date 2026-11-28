@@ -5,7 +5,14 @@ description: Edit a recorded ICPC HUE training session (Google Meet or screen re
 
 # ICPC HUE Lesson Video
 
-Follow these steps in order. `SKILL` means the folder that contains this `SKILL.md`. Use its absolute path in commands. `EDIT` is the work folder for this one recording.
+Follow these steps in order. `EDIT` is the work folder for this one recording.
+
+## Before you start
+
+- `SKILL` = the absolute path of the folder that holds this `SKILL.md`. Start every shell command with `SKILL=/that/absolute/path` (set it again in each new shell).
+- Windows: run every command inside WSL (Ubuntu). macOS and Linux: a normal terminal.
+- Run commands with `bash` (not `sh`).
+- Python: always run `~/.icpc-venv/bin/python` (made in Step 1). Never `pip install` into the system Python.
 
 ## Golden rules
 
@@ -19,7 +26,8 @@ Follow these steps in order. `SKILL` means the folder that contains this `SKILL.
 ```bash
 ffmpeg -hide_banner -encoders | grep -E "libx264|libvpx-vp9"   # both must be listed
 node --version                                                  # must be v22 or newer
-python3 -c "import PIL" && python3 -m pip install faster-whisper
+python3 -m venv ~/.icpc-venv            # skip if ~/.icpc-venv already exists
+~/.icpc-venv/bin/pip install -q pillow numpy faster-whisper
 ```
 
 Missing? Linux: `sudo apt install ffmpeg` and Node 22 from nodejs.org or `nvm install 22`. macOS: `brew install ffmpeg node@22`. The first graphics render downloads HyperFrames and a headless Chrome through `npx`; it needs internet once.
@@ -36,7 +44,7 @@ Missing? Linux: `sudo apt install ffmpeg` and Node 22 from nodejs.org or `nvm in
 ## Step 3. Make the work folder
 
 ```bash
-EDIT=/absolute/path/to/edits/session06
+EDIT="$(dirname "/absolute/path/to/recording.mp4")/edit-session-NN"   # NN = two-digit session number
 mkdir -p "$EDIT"/{out,audio,cards,lowers}
 ln -s "/absolute/path/to/recording.mp4" "$EDIT/session_raw.mp4"
 cp "$SKILL"/scripts/{plan.py,assemble.py,gen_overlays.py,verify_all.py,audio.sh} "$EDIT/"
@@ -44,7 +52,7 @@ for p in cards lowers; do cp -r "$SKILL/assets" "$SKILL"/scripts/{package.json,h
 cd "$EDIT"
 ```
 
-Run every later command from `$EDIT`.
+Run every later command from `$EDIT`: start each new shell with `cd` to that absolute path.
 
 ## Step 4. Find framing, cuts and chapters
 
@@ -68,7 +76,7 @@ Check: the crop must contain the whole shared screen and no participant tiles in
 
 ```bash
 ffmpeg -nostdin -loglevel error -y -i session_raw.mp4 -vn -ac 1 -ar 16000 -f f32le audio16k.raw
-python3 - <<'EOF'
+~/.icpc-venv/bin/python - <<'EOF'
 import numpy as np
 from faster_whisper import WhisperModel
 a = np.fromfile("audio16k.raw", dtype=np.float32)
@@ -100,29 +108,31 @@ ffmpeg -nostdin -i session_raw.mp4 -af silencedetect=noise=-35dB:d=7.5 -f null -
 | Student questions about the lesson and their answers | **keep** |
 | Anything else you are not sure about | **keep**, and list it in the handoff |
 
+Every cut `(start, end)` must not split speech: neither `start` nor `end` may fall between a transcript line's start and end times in `transcript.txt`. Move it to the nearest gap between lines.
+
 Chapters: one per real topic change in the transcript (usually 3–8). For each write `en` (≤ 32 characters), `ar` (pure Arabic, ≤ 28 characters), `sub` (3 keywords with ` · `), `start` (second in the source where the topic starts).
 
-**4e. Write `plan.py`.** Fill `SESSION_EYEBROW` (`"ICPC HUE 2027 · Session #06"`), `SESSION_TITLE_LINES` (1–2 short lines), `CROP`, `TRIM_START`, `END`, `CUTS` as `(start, end)` pairs, and `PARTS`. Rules: the first part's `start` = `TRIM_START`; starts strictly increasing; every start inside `TRIM_START..END` and not inside a cut. Worked example: [example-plan.py](./references/example-plan.py).
+**4e. Write `plan.py`.** Fill `SESSION_EYEBROW` (`"ICPC HUE 2027 · Session #6"`, session number without a leading zero), `SESSION_TITLE_LINES` (1–2 short lines), `CROP`, `TRIM_START`, `END`, `CUTS` as `(start, end)` pairs, and `PARTS`. Rules: the first part's `start` = `TRIM_START`; starts strictly increasing; every start inside `TRIM_START..END` and not inside a cut. Worked example: [example-plan.py](./references/example-plan.py).
 
 ```bash
-python3 plan.py
+~/.icpc-venv/bin/python plan.py
 ```
 
-It prints the final length and each chapter's YouTube time. Check that the length is plausible and no chapter is shorter than 1 minute.
+It prints the final length and each chapter's YouTube time. Required: final length shorter than the recording, and every chapter at least 60 s after the previous one. Otherwise fix `PARTS`/`CUTS` and rerun.
 
 ## Step 5. Graphics and audio
 
 ```bash
-python3 gen_overlays.py
+~/.icpc-venv/bin/python gen_overlays.py
 npm --prefix cards run render -- --output ../out/cards.mp4 --fps 30
 npm --prefix lowers run render -- --format webm --output ../out/lowers.webm --fps 30
 bash audio.sh session_raw.mp4 audio
 ```
 
-Each render takes a few minutes. `audio.sh` must end with `AUDIO_DONE`. Look at one frame of the cards before going on:
+Each render takes about 5 minutes. Ignore `HyperFrames skills out of date` messages. `audio.sh` must end with `AUDIO_DONE`. Look at one frame of the cards before going on:
 
 ```bash
-ffmpeg -nostdin -loglevel error -y -ss 5 -i out/cards.mp4 -frames:v 1 check_card.png
+ffmpeg -nostdin -loglevel error -y -ss 11.5 -i out/cards.mp4 -frames:v 1 check_card.png   # first part card
 ```
 
 Check `check_card.png`: Arabic letters joined (not separated), no text cut off. If text is cut off, shorten that title in `plan.py` and rerun this step.
@@ -130,14 +140,18 @@ Check `check_card.png`: Arabic letters joined (not separated), no text cut off. 
 ## Step 6. Preview one part, then render
 
 ```bash
-python3 assemble.py --only-part 1      # out/review_part1.mp4
+~/.icpc-venv/bin/python assemble.py --only-part 1      # out/review_part1.mp4
 ```
 
-Grab a frame from the middle of `out/review_part1.mp4` and confirm the code on screen is readable and not cut off. Then:
+```bash
+ffmpeg -nostdin -loglevel error -y -ss 30 -i out/review_part1.mp4 -frames:v 1 check_part1.png
+```
+
+Open `check_part1.png`: the shared screen fills the frame, code is readable, no participant tiles or black bars. Otherwise fix `CROP`, `rm -rf out/work`, rerun. Then:
 
 ```bash
-python3 assemble.py                    # out/session_final.mp4 + out/chapters.txt
-python3 verify_all.py
+~/.icpc-venv/bin/python assemble.py                    # out/session_final.mp4 + out/chapters.txt
+~/.icpc-venv/bin/python verify_all.py
 ```
 
 Changed `plan.py` (crop, cuts, titles) after a render? Run `rm -rf out/work` before `assemble.py`, or old pieces get reused.
@@ -148,8 +162,11 @@ Changed `plan.py` (crop, cuts, titles) after a render? Run `rm -rf out/work` bef
 
 - [ ] A/V drift reported below 0.05 s.
 - [ ] Open the images in `verification/`: agenda, every title card, every lower third, ending. Text readable, Arabic joined, nothing over code.
-- [ ] Every time in `out/chapters.txt` lands on the right topic: grab a frame at each time and compare with the chapter name.
-- [ ] Look at 3 frames around different cuts: speech does not start mid-word.
+- [ ] Every chapter time lands on its title card. Run the command below, then open each `chapter_*.png`: it must show the card with that chapter's name ("Overview" shows the agenda).
+
+```bash
+while read -r t name; do ffmpeg -nostdin -loglevel error -y -ss $(echo "$t" | awk -F: '{s=0; for(i=1;i<=NF;i++) s=s*60+$i; print s+1.5}') -i out/session_final.mp4 -frames:v 1 "verification/chapter_${t//:/-}.png"; done < out/chapters.txt
+```
 - [ ] No private chat, other participant names, notifications or unrelated desktop visible. If any is visible, list the timestamps.
 
 ## Step 8. Hand over
@@ -166,6 +183,6 @@ Send `out/session_final.mp4` and the text of `out/chapters.txt` (paste it into t
 | Rename a chapter | edit `PARTS` in `plan.py`, rerun Step 5 (graphics only, skip `audio.sh`), `rm -rf out/work`, Step 6 |
 | Add/remove a cut | edit `CUTS`, `rm -rf out/work`, Step 6 |
 | Audio only | rerun `audio.sh`, `rm -rf out/work`, Step 6 |
-| Chapter list only | `python3 plan.py`, or read `out/chapters.txt` after Step 6 |
+| Chapter list only | `~/.icpc-venv/bin/python plan.py`, or read `out/chapters.txt` after Step 6 |
 
 References: [rendering.md](./references/rendering.md) (tool details), [design-system.md](./references/design-system.md) (colors, fonts, motion), [visual-examples.png](./references/visual-examples.png). [transcribe_colab.py](./scripts/transcribe_colab.py) is the cloud alternative to 4b, only with the user's OK.

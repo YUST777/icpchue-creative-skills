@@ -1,7 +1,8 @@
 // ICPC HUE session deck starter. Copy this file into the work folder as session-NN.js, then fill it in.
 // Run:  SKILL=/path/to/icpc-session-deck node session-NN.js out/ICPC-HUE-Session-NN-Topic.pptx
 const path = require("path");
-const SKILL = process.env.SKILL || path.resolve(__dirname, "..");
+if (!process.env.SKILL) throw new Error("Set SKILL to the icpc-session-deck folder: SKILL=/abs/path/icpc-session-deck node session-NN.js out.pptx");
+const SKILL = path.resolve(process.env.SKILL);
 const D = require(path.join(SKILL, "scripts/lib"))({
   title: "ICPC HUE — Session NN: Topic",             // EDIT
   sections: ["Start", "Topic A", "Topic B", "Wrap-up"], // EDIT: one per divider, same names as frame(..., section, ...)
@@ -15,10 +16,11 @@ D.cover({ session: "NN", level: "0", lines: ["Topic", "Line two"], sub: "Part on
 // 2. Agenda: one row per instructor outline item, in the instructor's order.
 {
   const s = frame("LIGHT", "Start", "Today", "Today's plan", "");
-  rows(s, 0.6, 2.75, 12.1, [
+  const items = [
     ["Topic A", "One line from the instructor's outline"],
     ["Topic B", "One line from the instructor's outline"],
-  ], false, 1.0);
+  ];
+  rows(s, 0.6, 2.75, 12.1, items, false, Math.min(1.0, 4.2 / items.length));
 }
 
 // 3. One divider per section, numbered 00, 01, 02 ...

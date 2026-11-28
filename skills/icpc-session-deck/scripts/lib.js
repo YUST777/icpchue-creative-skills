@@ -111,7 +111,12 @@ module.exports = function deck({ title, sections, assetsDir = DEFAULT_ASSETS }) 
 
   const T = (o) => Object.assign({ isTextBox: true, margin: 0, fontFace: HEAD }, o);
 
+  function need(section) {
+    if (!sections.includes(section)) throw new Error(`Section "${section}" is not in sections: ${JSON.stringify(sections)}. Add it to the sections list at the top.`);
+  }
+
   function frame(master, section, kicker, ttl, sub) {
+    need(section);
     const s = pres.addSlide({ masterName: master, sectionTitle: section });
     s.addText(kicker.toUpperCase(), { placeholder: "kicker" });
     s.addText(ttl, { placeholder: "title" });
@@ -192,6 +197,7 @@ module.exports = function deck({ title, sections, assetsDir = DEFAULT_ASSETS }) 
   }
 
   function divider(section, num, ttl, sub) {
+    need(section);
     const s = pres.addSlide({ masterName: "PLAIN", sectionTitle: section });
     s.addImage({ path: LOGO, x: 0.6, y: 0.3, w: 0.64, h: 0.42 });
     s.addText(num, T({ x: 0.6, y: 2.75, w: 6, h: 1.1, fontSize: 72, bold: true, color: C.YEL }));
@@ -288,6 +294,9 @@ module.exports = function deck({ title, sections, assetsDir = DEFAULT_ASSETS }) 
   return {
     pres, C, T, MONO, LOGO, LOGO_AI, LOGO_HUE,
     frame, card, code, rows, divider, table, cells, compare, cover, closing,
-    save: (out) => pres.writeFile({ fileName: out }).then(() => console.log("wrote", out)),
+    save: (out) => {
+      require("fs").mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
+      return pres.writeFile({ fileName: out }).then(() => console.log("wrote", out));
+    },
   };
 };
