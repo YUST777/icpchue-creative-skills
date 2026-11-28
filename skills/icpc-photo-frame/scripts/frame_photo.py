@@ -126,6 +126,10 @@ def _compose_photo(
 
     ratio_w, ratio_h = aspect
     width, height = image.size
+    if width >= height and ratio_w < ratio_h:
+        # Wide photos (e.g. 1920x1080) are never cropped to a tall ratio.
+        print("  kept original shape: wide photo")
+        return image
     if width * ratio_h == height * ratio_w:
         return image
 
@@ -136,15 +140,9 @@ def _compose_photo(
         y = min(max(0, (top + bottom - crop_h) // 2), height - crop_h)
         return image.crop((x, y, x + crop_w, y + crop_h))
 
-    # Subject too wide/tall for the ratio: keep the whole photo, fill the gap with a blurred, darkened copy of it.
-    scale = max((width + ratio_w - 1) // ratio_w, (height + ratio_h - 1) // ratio_h)
-    canvas_w, canvas_h = scale * ratio_w, scale * ratio_h
-    small = ImageOps.fit(image.convert("RGB"), (max(1, canvas_w // 8), max(1, canvas_h // 8)))
-    bg = small.filter(ImageFilter.GaussianBlur(6)).resize((canvas_w, canvas_h), Image.Resampling.BICUBIC)
-    bg = Image.blend(bg, Image.new("RGB", bg.size, BLUE_RGB), 0.35)
-    canvas = bg.convert("RGBA")
-    canvas.alpha_composite(image, ((canvas_w - width) // 2, (canvas_h - height) // 2))
-    return canvas
+    # The subject does not fit the ratio: never pad or fill, keep the photo in its own shape.
+    print("  kept original shape: the people do not fit this ratio without cutting")
+    return image
 
 
 def frame_image(
@@ -174,7 +172,7 @@ def frame_image(
     if max_dim and max(im.size) > max_dim:
         scale = max_dim / max(im.size)
         size = (max(1, round(im.width * scale)), max(1, round(im.height * scale)))
-        if aspect is not None:
+        if aspect is not None and im.width * aspect[1] == im.height * aspect[0]:
             units = max_dim // max(aspect)
             if units:
                 size = aspect[0] * units, aspect[1] * units
