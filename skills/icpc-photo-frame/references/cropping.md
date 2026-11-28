@@ -14,14 +14,14 @@ Choose the crop from the brief and the actual photo. A consistent album can shar
 
 Read the oriented image before measuring. Pick the delivery ratio from the request or destination. If the destination is open, retain the useful composition of each photo. Choose a tighter crop only when it improves the shot.
 
-For a fixed ratio, record a box that covers the full subject and enough surrounding space for the composition. Use `LEFT,TOP,RIGHT,BOTTOM` pixel coordinates on the full-resolution image **after EXIF rotation** and before resizing. The helper places the largest crop of the target ratio around that box. If it cannot contain the box, or no box is supplied, the helper pads the whole image on a blue canvas.
+For a fixed ratio, record a box that covers the full subject and enough surrounding space for the composition. Use `LEFT,TOP,RIGHT,BOTTOM` pixel coordinates on the full-resolution image **after EXIF rotation** and before resizing. The helper places the largest crop of the target ratio around that box. If it cannot contain the box, or no box is supplied, the helper keeps the whole image and fills the gap with a blurred copy of the photo.
 
 ```bash
 python3 scripts/frame_photo.py award.jpg framed.jpg \
   --aspect 4:5 --keep-box 930,240,2180,1670
 ```
 
-For an album, add the optional `aspect` and `keep_box` columns to the badge CSV. A row's aspect can override the command-line default. Empty box entries preserve the whole composition, with padding if an aspect ratio needs it.
+For an album, add the optional `aspect` and `keep_box` columns to the badge CSV. A row's aspect can override the command-line default. Empty box entries preserve the whole composition, with blurred fill if an aspect ratio needs it.
 
 ```csv
 filename,badge_title,badge_sub,aspect,keep_box

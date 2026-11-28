@@ -136,10 +136,13 @@ def _compose_photo(
         y = min(max(0, (top + bottom - crop_h) // 2), height - crop_h)
         return image.crop((x, y, x + crop_w, y + crop_h))
 
-    # An unknown or oversized subject stays intact on a brand-blue canvas.
+    # Subject too wide/tall for the ratio: keep the whole photo, fill the gap with a blurred, darkened copy of it.
     scale = max((width + ratio_w - 1) // ratio_w, (height + ratio_h - 1) // ratio_h)
     canvas_w, canvas_h = scale * ratio_w, scale * ratio_h
-    canvas = Image.new("RGBA", (canvas_w, canvas_h), BLUE_RGB + (255,))
+    small = ImageOps.fit(image.convert("RGB"), (max(1, canvas_w // 8), max(1, canvas_h // 8)))
+    bg = small.filter(ImageFilter.GaussianBlur(6)).resize((canvas_w, canvas_h), Image.Resampling.BICUBIC)
+    bg = Image.blend(bg, Image.new("RGB", bg.size, BLUE_RGB), 0.35)
+    canvas = bg.convert("RGBA")
     canvas.alpha_composite(image, ((canvas_w - width) // 2, (canvas_h - height) // 2))
     return canvas
 
