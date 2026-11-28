@@ -1,0 +1,96 @@
+# Proves the skills work on Windows: clone with Windows line-ending settings, set up WSL Ubuntu
+# with icpc-setup, then run a small job from every skill, including a command sent from PowerShell.
+name: windows-wsl
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Use Windows git defaults (CRLF on checkout)
+        shell: pwsh
+        run: git config --global core.autocrlf true
+
+      - uses: actions/checkout@v4
+
+      - uses: Vampire/setup-wsl@v4
+        with:
+          distribution: Ubuntu-24.04
+
+      - name: Scripts kept Unix line endings
+        shell: wsl-bash {0}
+        run: |
+          bad=$(grep -rIl $'\r' skills --include='*.sh' --include='*.py' --include='*.js' --include='*.json' || true)
+          [ -z "$bad" ] || { echo "CRLF in: $bad"; exit 1; }
+          echo "LF ok"
+
+      - name: icpc-setup
+        shell: wsl-bash {0}
+        run: |
+          bash skills/icpc-setup/scripts/setup.sh 2>&1 | tee setup.log | tail -40
+          # Only the Colab sign-in (a person) and WSLg (no desktop on CI) may be left
+          left=$(grep '^NEEDS YOU' setup.log | grep -v -e 'Sign in to Google Colab' -e 'WSLg is off' || true)
+          [ -z "$left" ] || { echo "UNEXPECTED: $left"; exit 1; }
+
+      - name: A command sent from PowerShell (Windows-side agent)
+        shell: pwsh
+        run: |
+          $f = "$env:USERPROFILE\icpc-run.sh"
+          [IO.File]::WriteAllText($f, "set -e`r`necho from-windows`r`nffmpeg -version | head -1`r`nnode --version`r`n~/.icpc-venv/bin/python -c 'import PIL, faster_whisper, gdown; print(""python ok"")'`r`n")
+          $p = (wsl wslpath -a "$f").Trim()
+          wsl -e bash -lc "icpc-run $p"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Photo frame
+        shell: wsl-bash {0}
+        run: |
+          S=$(pwd)/skills/icpc-photo-frame; mkdir -p t/raw
+          ~/.icpc-venv/bin/python -c "from PIL import Image; Image.new('RGB',(1600,2844),(120,140,160)).save('t/raw/tall.jpg'); Image.new('RGB',(1920,1080),(160,140,120)).save('t/raw/wide.jpg')"
+          ~/.icpc-venv/bin/python "$S/scripts/frame_photo.py" t/raw t/framed --max-dim 1400
+          ls -la t/framed; [ "$(ls t/framed | wc -l)" = 2 ]
+
+      - name: Session deck build + LibreOffice preview
+        shell: wsl-bash {0}
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          S=$(pwd)/skills/icpc-session-deck; mkdir -p t/deck
+          SKILL="$S" node "$S/scripts/new-deck.js" t/deck/test.pptx
+          bash "$S/scripts/render_preview.sh" t/deck/test.pptx t/deck/preview
+          ls t/deck/preview | head
+
+      - name: Event reel framing check
+        shell: wsl-bash {0}
+        run: |
+          S=$(pwd)/skills/icpc-event-reel; mkdir -p t/reel/photos
+          ~/.icpc-venv/bin/python - <<'EOF'
+          from PIL import Image
+          import json
+          for i in range(4):
+              Image.new('RGB', (1600, 1200), (40 * i, 90, 160)).save(f't/reel/photos/p{i}.jpg')
+          json.dump({"title": "Test Day", "place_date": "", "intro_photo": "photos/p0.jpg", "photo_seconds": 2.0,
+                     "sections": [{"label": "The hall", "sub": "", "photos": ["photos/p1.jpg", "photos/p2.jpg"]},
+                                  {"label": "Group photo", "sub": "", "photos": [{"file": "photos/p3.jpg", "fit": True}]}]},
+                    open('t/reel/reel.json', 'w'))
+          EOF
+          cd t/reel && ~/.icpc-venv/bin/python "$S/scripts/gen_reel.py" reel.json "$(pwd)/out/project" --check && ls out/project/crops.jpg
+
+      - name: Lesson video plan + audio cleanup
+        shell: wsl-bash {0}
+        run: |
+          S=$(pwd)/skills/icpc-lesson-video; mkdir -p t/lv && cd t/lv
+          ffmpeg -nostdin -loglevel error -y -f lavfi -i sine=f=300:d=20 -f lavfi -i color=c=blue:s=1280x720:d=20 -shortest raw.mp4
+          bash "$S/scripts/audio.sh" raw.mp4 audio | tail -1
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-results
+          path: |
+            setup.log
+            t/framed
+            t/deck/preview
+            t/reel/out/project/crops.jpg

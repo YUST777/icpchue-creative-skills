@@ -12,6 +12,8 @@ One plugin, five skills for the ICPC HUE creative team. Each skill is a step-by-
 
 ## Install
 
+**Windows:** the skills run inside WSL (Ubuntu). Read [docs/WINDOWS.md](docs/WINDOWS.md) first; the easiest way is to install and run Claude Code inside Ubuntu.
+
 ### Claude Code
 
 In Claude Code, run:

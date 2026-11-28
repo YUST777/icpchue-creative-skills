@@ -1,0 +1,9 @@
+# Scripts must keep Unix line endings even when cloned on Windows (core.autocrlf=true)
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ttf binary
+*.woff2 binary
+*.mp4 binary
+*.mp3 binary

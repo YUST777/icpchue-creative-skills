@@ -10,7 +10,7 @@ Follow these steps in order. Do not skip a step. Do not invent content.
 ## Before you start
 
 - `SKILL` = the absolute path of the folder that holds this `SKILL.md`. Start every shell command with `SKILL=/that/absolute/path` (set it again in each new shell).
-- Windows: run every command inside WSL (Ubuntu). macOS and Linux: a normal terminal.
+- Windows: every command runs inside WSL (Ubuntu), set up once by `icpc-setup`. Agent shell already in Ubuntu (`uname -r` contains `microsoft`) → run commands as written. Agent shell is PowerShell, cmd or Git Bash → write each command block to a file and run it with `wsl -e bash -lc "icpc-run /mnt/c/Users/<you>/icpc-run.sh"` (Git Bash: prefix `MSYS_NO_PATHCONV=1`). Paths must be the Ubuntu form: `C:\Users\me\a.mp4` = `/mnt/c/Users/me/a.mp4`. Details: [WINDOWS.md](../../docs/WINDOWS.md). macOS and Linux: a normal terminal.
 - Run commands with `bash` (not `sh`).
 - Python: always run `~/.icpc-venv/bin/python` (made in Step 1). Never `pip install` into the system Python.
 
@@ -39,7 +39,7 @@ Install the slide font **Noto Sans** (bundled in `$SKILL/assets/fonts/`), or sli
 mkdir -p ~/.local/share/fonts && cp "$SKILL"/assets/fonts/*.ttf ~/.local/share/fonts/ && fc-cache -f
 # macOS
 cp "$SKILL"/assets/fonts/*.ttf ~/Library/Fonts/
-# Windows: right-click each .ttf in assets/fonts -> Install for all users
+# Windows: the command above runs in Ubuntu; also right-click each .ttf in assets/fonts -> Install, so PowerPoint on Windows shows the font
 ```
 
 The instructor's PC needs Noto Sans too. If it is missing there, send the two `.ttf` files with the deck.

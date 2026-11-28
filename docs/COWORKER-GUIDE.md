@@ -4,6 +4,8 @@ Install the plugin first (see the [README](../README.md)).
 
 ## First time on a new computer: set everything up
 
+On Windows, first install WSL (Ubuntu) as in [WINDOWS.md](WINDOWS.md), steps 1 and 2.
+
 Paste this once. The agent installs every tool the four skills need (ffmpeg, Node 22, LibreOffice, Python packages, fonts, the Google Colab CLI, Audacity 3 and its MCP) and tells you the few things only you can do (your computer password, the Google sign-in for Colab):
 
 > Use `icpc-setup` to set up this computer for all ICPC HUE creative skills. Do every step yourself and only stop for things that need me, like my password or a sign-in. Keep going until it says SETUP_DONE.

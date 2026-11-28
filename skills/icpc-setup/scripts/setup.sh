@@ -5,7 +5,7 @@
 # usage: bash setup.sh            (no arguments)
 set -uo pipefail
 
-SKILLS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"   # .../skills
+SKILLS_DIR="${ICPC_SKILLS_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"   # .../skills
 APPS="$HOME/Applications"
 AUD_VER="3.7.9"                       # AudacityMCP needs Audacity 3.x; Audacity 4 has no mod-script-pipe
 AUD_DIR="$APPS/audacity-$AUD_VER"
@@ -23,9 +23,11 @@ step() { echo; echo "== $* =="; }
 case "$(uname -s)" in
   Linux)  OS=linux ;;
   Darwin) OS=mac ;;
-  *) echo "Unsupported system $(uname -s). On Windows, run this inside WSL (Ubuntu)."; exit 1 ;;
+  *) echo "Unsupported system $(uname -s). On Windows, run this inside WSL (Ubuntu): see docs/WINDOWS.md."; exit 1 ;;
 esac
-echo "System: $OS   Skills folder: $SKILLS_DIR"
+WSL=0; grep -qi microsoft /proc/sys/kernel/osrelease 2>/dev/null && WSL=1
+SUDO=sudo; [ "$(id -u)" = 0 ] && SUDO=""
+echo "System: $OS (WSL=$WSL)   Skills folder: $SKILLS_DIR"
 
 # ---------------------------------------------------------------- 1. system tools
 step "1/7 System tools"
@@ -51,8 +53,8 @@ elif [ "$OS" = mac ]; then
   fi
 else
   pk=(); for m in "${missing[@]}"; do case $m in poppler) pk+=(poppler-utils);; libreoffice) pk+=(libreoffice-impress);; python3-venv) pk+=(python3-venv python3-pip);; *) pk+=("$m");; esac; done
-  if sudo -n true 2>/dev/null; then
-    sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "${pk[@]}" && ok "installed with apt: ${pk[*]}"
+  if [ -z "$SUDO" ] || sudo -n true 2>/dev/null; then
+    $SUDO apt-get update -qq && $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "${pk[@]}" && ok "installed with apt: ${pk[*]}"
   else
     need "Open a terminal and run: sudo apt update && sudo apt install -y ${pk[*]}   (it asks for your computer password). Then run this setup again."
   fi
@@ -73,7 +75,9 @@ else
   [ -s "$NVM_DIR/nvm.sh" ] || curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash >/dev/null
   # shellcheck disable=SC1091
   . "$NVM_DIR/nvm.sh" && nvm install 22 >/dev/null && nvm alias default 22 >/dev/null
-  [ "$(node_major || echo 0)" -ge 22 ] 2>/dev/null && ok "Node $(node --version) (nvm; new terminals pick it up)" \
+  mkdir -p "$HOME/.local/bin"
+  for b in node npm npx; do ln -sf "$(dirname "$(nvm which 22)")/$b" "$HOME/.local/bin/$b"; done   # agents' non-interactive shells skip nvm
+  [ "$(node_major || echo 0)" -ge 22 ] 2>/dev/null && ok "Node $(node --version) (nvm, linked into ~/.local/bin)" \
     || need "Node 22 did not install. Install it from https://nodejs.org (LTS 22 or newer)."
 fi
 
@@ -85,6 +89,19 @@ if "$VENV/bin/pip" install -q --upgrade pip && "$VENV/bin/pip" install -q pillow
 else
   need "pip install into $VENV failed; send the error above to whoever set up the skills."
 fi
+
+# icpc-run: runs a command file written by a Windows agent (strips CRLF, loads PATH and nvm)
+mkdir -p "$HOME/.local/bin"
+cat > "$HOME/.local/bin/icpc-run" <<'EOF'
+#!/usr/bin/env bash
+# usage: icpc-run file.sh   (Windows agents: wsl -e bash -lc "icpc-run /mnt/c/Users/<you>/icpc-run.sh")
+export PATH="$HOME/.local/bin:$PATH"
+[ -s "$HOME/.nvm/nvm.sh" ] && . "$HOME/.nvm/nvm.sh" >/dev/null 2>&1
+f="${1:?command file}"; t=$(mktemp); tr -d '\r' < "$f" > "$t"; shift
+bash "$t" "$@"; rc=$?; rm -f "$t"; exit $rc
+EOF
+chmod +x "$HOME/.local/bin/icpc-run"
+ok "icpc-run helper in ~/.local/bin"
 
 # ---------------------------------------------------------------- 4. skill files (deck npm + fonts)
 step "4/7 Deck tools and fonts"
@@ -137,6 +154,19 @@ if [ "$OS" = linux ]; then
     printf '[Desktop Entry]\nType=Application\nName=Audacity 3 (ICPC)\nExec=%s %%F\nIcon=%s/audacity.png\nCategories=AudioVideo;Audio;\n' \
       "$HOME/.local/bin/audacity3" "$AUD_DIR" > "$HOME/.local/share/applications/audacity3-icpc.desktop"
     ok "Audacity $AUD_VER in $AUD_DIR (start it with: audacity3)"
+    libs=$(LD_LIBRARY_PATH="$AUD_DIR/lib:$AUD_DIR/usr/lib" ldd "$AUD_DIR/bin/audacity" 2>/dev/null | awk '/not found/{print $1}' | sort -u | tr '\n' ' ')
+    if [ -n "$libs" ]; then
+      apt_libs="libgtk-3-0t64 libasound2t64 libsm6 libxkbcommon-x11-0 libnss3 libgbm1 libegl1"
+      grep -q 'VERSION_ID="2[0-3]' /etc/os-release 2>/dev/null && apt_libs="libgtk-3-0 libasound2 libsm6 libxkbcommon-x11-0 libnss3 libgbm1 libegl1"
+      if [ -z "$SUDO" ] || sudo -n true 2>/dev/null; then
+        $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq $apt_libs >/dev/null 2>&1
+      fi
+      libs=$(LD_LIBRARY_PATH="$AUD_DIR/lib:$AUD_DIR/usr/lib" ldd "$AUD_DIR/bin/audacity" 2>/dev/null | awk '/not found/{print $1}' | sort -u | tr '\n' ' ')
+      [ -z "$libs" ] && ok "Audacity system libraries" || need "Audacity needs system libraries. Run: sudo apt install -y $apt_libs   (missing: $libs)"
+    fi
+    if [ "$WSL" = 1 ] && [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+      need "Windows cannot show Linux windows yet (WSLg is off). In PowerShell run: wsl --update   then: wsl --shutdown   then open Ubuntu again."
+    fi
     MODULE="$AUD_DIR/lib/audacity/modules/mod-script-pipe.so"
     CFG_DIR="$HOME/.config/audacity"
   else
@@ -221,7 +251,36 @@ EOF
     done
     ok "Antigravity: MCP server 'audacity' added to ~/.gemini/antigravity and ~/.gemini/config mcp_config.json"
   fi
-  command -v claude >/dev/null || [ -d "$HOME/.gemini" ] || need "No Claude Code or Antigravity found. Add an MCP server named audacity with command: $MCP_BIN"
+  # WSL: also register for agents that run on the Windows side (they start the server through wsl.exe)
+  if [ "$WSL" = 1 ] && command -v cmd.exe >/dev/null; then
+    WINHOME=$(cd /mnt/c 2>/dev/null && cmd.exe /c "echo %USERPROFILE%" 2>/dev/null | tr -d '\r')
+    WINHOME_WSL=$(wslpath -a "$WINHOME" 2>/dev/null)
+    if [ -n "$WINHOME_WSL" ] && [ -d "$WINHOME_WSL" ]; then
+      if (cd /mnt/c && cmd.exe /c "where claude" >/dev/null 2>&1); then
+        (cd /mnt/c && cmd.exe /c "claude mcp remove --scope user audacity" >/dev/null 2>&1)
+        (cd /mnt/c && cmd.exe /c "claude mcp add --scope user audacity -- wsl.exe -e $MCP_BIN" >/dev/null 2>&1) \
+          && ok "Claude Code for Windows: MCP 'audacity' added (runs through wsl.exe)" \
+          || need "Claude Code for Windows: in PowerShell run   claude mcp add --scope user audacity -- wsl.exe -e $MCP_BIN"
+      fi
+      if [ -d "$WINHOME_WSL/.gemini" ]; then
+        for f in "$WINHOME_WSL/.gemini/antigravity/mcp_config.json" "$WINHOME_WSL/.gemini/config/mcp_config.json"; do
+          "$VENV/bin/python" - "$f" "$MCP_BIN" <<'EOF'
+import json, os, shutil, sys
+path, binp = sys.argv[1], sys.argv[2]
+os.makedirs(os.path.dirname(path), exist_ok=True)
+data = {}
+if os.path.exists(path):
+    shutil.copy(path, path + ".bak-icpc")
+    data = json.load(open(path, encoding="utf-8")) or {}
+data.setdefault("mcpServers", {})["audacity"] = {"command": "wsl.exe", "args": ["-e", binp]}
+json.dump(data, open(path, "w", encoding="utf-8"), indent=2)
+EOF
+        done
+        ok "Antigravity for Windows: MCP 'audacity' added (runs through wsl.exe)"
+      fi
+    fi
+  fi
+  command -v claude >/dev/null || [ -d "$HOME/.gemini" ] || [ "$WSL" = 1 ] || need "No Claude Code or Antigravity found. Add an MCP server named audacity with command: $MCP_BIN"
 else
   need "audacity-mcp did not install (needs Python 3.10+). See $MCP_DIR/README.md."
 fi

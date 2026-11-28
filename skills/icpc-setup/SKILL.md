@@ -10,7 +10,9 @@ Follow these steps in order. Do the work yourself; only the items marked **user*
 ## Before you start
 
 - `SKILL` = the absolute path of the folder that holds this `SKILL.md`. Start every shell command with `SKILL=/that/absolute/path`.
-- Windows: everything runs inside WSL (Ubuntu). No WSL yet → tell the user: open PowerShell as administrator, run `wsl --install`, restart the computer, open "Ubuntu" from the Start menu once and create a user, then ask you again. Stop until then.
+- Windows: everything runs inside WSL (Ubuntu). Check with `wsl -l -v` in PowerShell (or `uname -r` containing `microsoft` if your shell is already Ubuntu).
+  - No WSL → tell the user exactly this, then stop until they say done: "Open PowerShell as administrator, run `wsl --install`, restart the computer, open Ubuntu from the Start menu and pick a user name and password, then in PowerShell run `wsl --update`."
+  - Agent shell is PowerShell, cmd or Git Bash (not Ubuntu) → run Step 1 as `wsl -e bash -l "<Ubuntu path of $SKILL>/scripts/setup.sh"` (Git Bash: prefix `MSYS_NO_PATHCONV=1`), where the Ubuntu path is `wsl wslpath -a '<Windows path of the skill folder>'`. After setup, run every other command block through `icpc-run` as in [WINDOWS.md](../../docs/WINDOWS.md).
 - Run commands with `bash` (not `sh`).
 - Never type, ask for, or store the user's passwords (computer, Google, GitHub).
 
