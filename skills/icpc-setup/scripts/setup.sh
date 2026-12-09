@@ -84,8 +84,8 @@ fi
 # ---------------------------------------------------------------- 3. Python venv
 step "3/7 Python packages (~/.icpc-venv)"
 [ -x "$VENV/bin/python" ] || python3 -m venv "$VENV"
-if "$VENV/bin/pip" install -q --upgrade pip && "$VENV/bin/pip" install -q pillow numpy faster-whisper 'gdown>=6.5'; then
-  ok "pillow, numpy, faster-whisper, gdown in $VENV"
+if "$VENV/bin/pip" install -q --upgrade pip && "$VENV/bin/pip" install -q pillow numpy pymupdf faster-whisper 'gdown>=6.5'; then
+  ok "pillow, numpy, pymupdf, faster-whisper, gdown in $VENV"
 else
   need "pip install into $VENV failed; send the error above to whoever set up the skills."
 fi
@@ -110,7 +110,7 @@ if [ -f "$SKILLS_DIR/icpc-session-deck/scripts/package.json" ] && command -v npm
 fi
 if [ "$OS" = mac ]; then FONTS="$HOME/Library/Fonts"; else FONTS="$HOME/.local/share/fonts"; fi
 mkdir -p "$FONTS"
-for f in "$SKILLS_DIR"/icpc-session-deck/assets/fonts/*.ttf "$SKILLS_DIR"/icpc-photo-frame/assets/fonts/*.ttf; do
+for f in "$SKILLS_DIR"/icpc-session-deck/assets/fonts/*.ttf "$SKILLS_DIR"/icpc-photo-frame/assets/fonts/*.ttf "$SKILLS_DIR"/icpc-certificate/assets/fonts/*.ttf; do
   [ -f "$f" ] && cp -n "$f" "$FONTS/" 2>/dev/null
 done
 [ "$OS" = linux ] && command -v fc-cache >/dev/null && fc-cache -f "$FONTS" >/dev/null 2>&1

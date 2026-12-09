@@ -40,6 +40,18 @@ What you get: framed copies (originals untouched) and a list of anything skipped
 
 [Before and after](../skills/icpc-photo-frame/references/visual-examples.png)
 
+## Certificates of Appreciation
+
+> Use `icpc-certificate` with `roster.csv`. Date: "17 October 2026". Save to `certificates_out/`.
+
+What to send: a `roster.csv` (columns: `name,role,text` where `text` is `contestant`, `coach`, `supervisor`, or `general`) — or paste the names and roles in chat — plus the date and signer if different from the default Dean.
+
+What you get: per-person print-ready A4 landscape vector PDFs, 600 DPI PNGs, and one combined `all-certificates.pdf`.
+
+Small change: "Use `icpc-certificate`. Fix row 7 in `roster.csv` to 'Ahmed Mostafa', delete the old file for row 7, and regenerate only row 7 into `certificates_out/`."
+
+[Sample certificate](../skills/icpc-certificate/references/visual-examples.png)
+
 ## Full session video
 
 > Use `icpc-lesson-video` to edit this recording: https://drive.google.com/file/d/XXXX/view. Session #06, "Time Complexity & Ad-hoc". The agenda is in `outline.md`.

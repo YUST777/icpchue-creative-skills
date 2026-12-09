@@ -53,6 +53,13 @@ jobs:
           ~/.icpc-venv/bin/python "$S/scripts/frame_photo.py" t/raw t/framed --max-dim 1400
           ls -la t/framed; [ "$(ls t/framed | wc -l)" = 2 ]
 
+      - name: Certificate SVG/HTML build
+        shell: wsl-bash {0}
+        run: |
+          S=$(pwd)/skills/icpc-certificate; mkdir -p t/cert
+          ~/.icpc-venv/bin/python "$S/scripts/clean.py" "Test Student" t/cert/test.pdf --role "Contestant · Team Horus" --html-only t/cert/test.html
+          grep -q "CERTIFICATE" t/cert/test.html && grep -q "Test Student" t/cert/test.html
+
       - name: Session deck build + LibreOffice preview
         shell: wsl-bash {0}
         run: |

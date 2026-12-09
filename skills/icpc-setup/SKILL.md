@@ -53,7 +53,7 @@ When the user says it is done, rerun Step 1. Repeat until it prints `SETUP_DONE`
 
 ```bash
 export PATH="$HOME/.local/bin:$PATH"
-ffmpeg -version | head -1 && node --version && ~/.icpc-venv/bin/python -c "import PIL, numpy, faster_whisper, gdown; print('python ok')" && colab sessions 2>&1 | tail -1
+ffmpeg -version | head -1 && node --version && ~/.icpc-venv/bin/python -c "import PIL, numpy, pymupdf, faster_whisper, gdown; print('python ok')" && colab sessions 2>&1 | tail -1
 ```
 
 All four print without an error → setup is done.
@@ -63,4 +63,4 @@ All four print without an error → setup is done.
 Tell the user, in short lines:
 1. `Setup done` or the items still open.
 2. "Restart Claude Code / Antigravity once so the Audacity tools load."
-3. What they can ask for now: session slides (`icpc-session-deck`), photo frames (`icpc-photo-frame`), session video edits (`icpc-lesson-video`), event reels (`icpc-event-reel`).
+3. What they can ask for now: session slides (`icpc-session-deck`), photo frames (`icpc-photo-frame`), certificates (`icpc-certificate`), session video edits (`icpc-lesson-video`), event reels (`icpc-event-reel`).
