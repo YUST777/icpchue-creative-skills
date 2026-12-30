@@ -11,7 +11,7 @@ For a new edit, set `SKILL` to the directory containing this skill and `EDIT` to
 ```bash
 mkdir -p "$EDIT"/{out,audio,cards,lowers}
 ln -s "/absolute/path/to/recording.mp4" "$EDIT/session_raw.mp4"
-cp "$SKILL"/scripts/{plan.py,assemble.py,gen_overlays.py,verify_all.py,audio.sh} "$EDIT/"
+cp "$SKILL"/scripts/{plan.py,assemble.py,gen_overlays.py,verify_all.py,audio.sh,findmeet.py} "$EDIT/"
 for project in cards lowers; do
   cp -r "$SKILL/assets" "$SKILL"/scripts/{package.json,hyperframes.json,meta.json} "$EDIT/$project/"
 done

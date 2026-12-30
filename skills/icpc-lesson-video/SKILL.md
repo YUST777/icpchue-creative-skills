@@ -20,6 +20,37 @@ Follow these steps in order. `EDIT` is the work folder for this one recording.
 2. **Only two places run the work: this machine and the team's Google Colab** (through the `colab` CLI, Step 4b). Never upload the recording or its audio to any other online service or API.
 3. **Cut only what is listed in Step 4 as "cut".** When unsure, keep it.
 4. **Chapter titles come from what the instructor actually teaches** at that time, checked in the transcript.
+5. **Student names and faces never stay readable.** Blur them (Step 4f) before the full render. Listing their times in the handoff is not enough.
+
+## Work on your own
+
+Finish the whole edit without waiting for the user. Pick the title, chapters and cuts yourself by the rules below, and list your guesses in the handoff. A step fails → find it in Troubleshooting, fix it, rerun that step. Ask the user only for: the recording or access to it, a computer password, a Google sign-in, installing something `icpc-setup` could not, or deleting files you did not create.
+
+Keep `$EDIT/NOTES.md`: recording path, session number and title, current step, running jobs and their log files, decisions and why, unsure moments, privacy times. Update it after every step. It is how a new chat continues.
+
+## Resume (new chat, or an edit already started)
+
+Look for `edit-session-*` next to the recording (older edits may be elsewhere: ask for the folder). Read `NOTES.md`, then check for jobs still running (`ps aux | grep -E "[a]ssemble.py|[h]yperframes|[a]udio.sh|[f]indmeet"`); do not start a second copy. No notes → use the first row that matches:
+
+| In `$EDIT` | Continue at |
+|---|---|
+| no folder, or no `session_raw.mp4` | Step 3 |
+| no `transcript.txt` | Step 4b |
+| `plan.py` still has the template titles | Step 4c to 4f |
+| no `out/cards.mp4`, `out/lowers.webm` or `audio/clean.wav` | Step 5 (`audio/clean.wav` counts only if its length matches the recording) |
+| no `out/chapters.txt` | Step 6 (finished pieces in `out/work/` are reused) |
+| `out/chapters.txt` exists | Step 7, then 8 |
+
+The `.py` files in `$EDIT` are copies. After a skill update, copy the new scripts again, keeping `plan.py`.
+
+## Long jobs (read before running anything over 2 minutes)
+
+- Run long jobs in the background. Chain dependent steps with `&&`. Run independent jobs separately, so a failed optional step never holds up the render.
+- Never wait with a `pgrep -f NAME` loop: it matches the waiting shell's own command line and never ends. Wait on the job itself (`wait $PID`), and give every wait a `timeout`.
+- Two minutes after starting a job, read its log once to confirm it is progressing. A dead job found hours later is the worst outcome.
+- Say how long things take, as an estimate. Measured for a 3-hour recording on an 8-core laptop: Meet scan 2 min, cards 2 min, full render 35-40 min, `verify_all.py` 6 min. When late, say so with the current count (`grep -c encoded render.log`).
+- macOS has no `timeout` unless `brew install coreutils` (`gtimeout`).
+- A full edit of a 3-hour recording needs about 8 GB free (`df -h .`).
 
 ## Step 1. Setup (once per machine)
 
@@ -69,7 +100,7 @@ It prints `Gdown can't`, `Cannot retrieve the public link` or `Access denied`, o
 EDIT="$(dirname "/absolute/path/to/recording.mp4")/edit-session-NN"   # NN = two-digit session number
 mkdir -p "$EDIT"/{out,audio,cards,lowers}
 ln -s "/absolute/path/to/recording.mp4" "$EDIT/session_raw.mp4"
-cp "$SKILL"/scripts/{plan.py,assemble.py,gen_overlays.py,verify_all.py,audio.sh} "$EDIT/"
+cp "$SKILL"/scripts/{plan.py,assemble.py,gen_overlays.py,verify_all.py,audio.sh,findmeet.py} "$EDIT/"
 for p in cards lowers; do cp -r "$SKILL/assets" "$SKILL"/scripts/{package.json,hyperframes.json,meta.json} "$EDIT/$p/"; done
 cd "$EDIT"
 ```
@@ -162,6 +193,16 @@ Chapters: one per real topic change in the transcript (usually 3–8). For each 
 
 It prints the final length and each chapter's YouTube time. Required: final length shorter than the recording, and every chapter at least 60 s after the previous one. Otherwise fix `PARTS`/`CUTS` and rerun.
 
+**4f. Privacy scan** (Google Meet recordings; run after `CROP` is set):
+
+```bash
+~/.icpc-venv/bin/python findmeet.py     # prints BLUR = [...] and writes meet_sheet.png
+```
+
+Open `meet_sheet.png` (one frame per hit). Paste the printed `BLUR` into `plan.py`, deleting hits that show only teaching content. The scan finds only a full or half-screen Meet window in the standard 1280x720 layout, sampled once per second. It does not find the small floating Meet popup, the Windows task switcher, notifications or chats: look for those in sampled frames, add the ones with readable names to `BLUR`, and report the rest. It reports nothing on another layout, so check by eye there.
+
+If the session number comes from guesswork, check it against the earlier edits and the website's session list (their numbering can differ), and ask in the handoff.
+
 ## Step 5. Graphics and audio
 
 ```bash
@@ -179,7 +220,7 @@ ffmpeg -nostdin -loglevel error -y -ss 11.5 -i out/cards.mp4 -frames:v 1 check_c
 
 Check `check_card.png`: Arabic letters joined (not separated), no text cut off. If text is cut off, shorten that title in `plan.py` and rerun this step.
 
-**Optional: Audacity cleanup.** Only when the user asks for Audacity and tools named `mcp__audacity__*` are available in this session (Audacity 3 open with its MCP connected; `icpc-setup` installs both). After `audio.sh`: import `audio/clean.wav` (absolute path) into a new Audacity project, run noise reduction on the whole track, normalize to -1 dB peak, export as 48 kHz mono WAV to `audio/clean_audacity.wav`. Listen-check it by reading its loudness: `ffmpeg -nostdin -i audio/clean_audacity.wav -af ebur128 -f null - 2>&1 | tail -12` (Integrated about -16 LUFS). Then `mv audio/clean_audacity.wav audio/clean.wav`. No Audacity tools → keep the `audio.sh` result; it is the standard cleanup.
+**Optional: Audacity cleanup.** Only when the user asks for Audacity and tools named `mcp__audacity__*` are available in this session (Audacity 3 open with its MCP connected; `icpc-setup` installs both). After `audio.sh`: import `audio/clean.wav` (absolute path) into a new Audacity project, run noise reduction on the whole track, normalize to -1 dB peak, export as 48 kHz mono WAV to `audio/clean_audacity.wav`. Listen-check it by reading its loudness: `ffmpeg -nostdin -i audio/clean_audacity.wav -af ebur128 -f null - 2>&1 | tail -12` (Integrated about -16 LUFS). Then `mv audio/clean_audacity.wav audio/clean.wav`. No Audacity tools → keep the `audio.sh` result; it is the standard cleanup. Give Audacity one attempt with a `timeout`, while the render runs. It crashes or the script pipe hangs (`PIPE_TIMEOUT`, `PIPE_OPEN_FAILED`) → stop, keep the `audio.sh` result and tell the user; do not debug it during an edit. Linux startup crash in `libXcursor`: launch with `XCURSOR_PATH=/nonexistent LD_PRELOAD=/lib/x86_64-linux-gnu/libXcursor.so.1`. `SetProject` has hung on 3.7.9; leave it out.
 
 ## Step 6. Preview one part, then render
 
@@ -194,11 +235,11 @@ ffmpeg -nostdin -loglevel error -y -ss 30 -i out/review_part1.mp4 -frames:v 1 ch
 Open `check_part1.png`: the shared screen fills the frame, code is readable, no participant tiles or black bars. Otherwise fix `CROP`, `rm -rf out/work`, rerun. Then:
 
 ```bash
-~/.icpc-venv/bin/python assemble.py                    # out/session_final.mp4 + out/chapters.txt
-~/.icpc-venv/bin/python verify_all.py
+~/.icpc-venv/bin/python -u assemble.py > render.log 2>&1   # background; out/session_final.mp4 + out/chapters.txt
+~/.icpc-venv/bin/python verify_all.py                      # after render.log ends with DONE
 ```
 
-Changed `plan.py` (crop, cuts, titles) after a render? Run `rm -rf out/work` before `assemble.py`, or old pieces get reused.
+Changed `plan.py` (crop, cuts, blur, titles) after a render? Run `rm -rf out/work` before `assemble.py`, or old pieces get reused.
 
 ## Step 7. Check
 
@@ -220,12 +261,30 @@ Send `out/session_final.mp4` and the text of `out/chapters.txt` (paste it into t
 2. Moments kept because unsure (with times), or "none".
 3. Privacy items still visible (with times), or "none".
 
+## Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| `command not found`, `ModuleNotFoundError`, missing encoder, Node older than 22 | run the `icpc-setup` skill, then rerun the step |
+| `colab` auth, 401 or 403 | user signs in once (Step 1); meanwhile transcribe locally (4b B) |
+| `colab exec` says `Connection was lost` | upload the script with `colab upload`, start it on the VM with `nohup` from a short `exec`, poll its log with short `exec` calls, download, then `colab stop` |
+| `colab new --gpu A100` says `Service Unavailable` | the account has no A100; use T4. A100 spends paid credits: only when the user asks |
+| HyperFrames render fails | read the whole error; needs internet on the first run and Node 22; rerun once; fonts or logo missing → copy `assets` into `cards/` and `lowers/` again (Step 3) |
+| Render looks stuck | `grep -c encoded render.log` twice, a few minutes apart, and `ps aux \| grep [f]fmpeg`. Long pieces take many minutes. No ffmpeg running and no `DONE` → read the end of `render.log` |
+| Render killed, reboot, or disk full | free space, rerun `assemble.py`; finished pieces are reused |
+| Old title, crop, cut or blur still in the video | `rm -rf out/work`, rerun Step 5 if graphics changed, then Step 6 |
+| `verify_all.py` decode errors or drift 0.05 s or more | `rm -rf out/work`, rerun Step 6 once; still failing → report the exact output |
+| `findmeet.py` finds nothing on a Meet recording | check `CROP`; other layouts are not detected, so sample frames every 20 s and build `BLUR` by eye |
+| Transcript has repeated or nonsense lines | Whisper invents text over silence; trust `silences.txt` and a frame there |
+| `No such filter` or `enable` error from ffmpeg | ffmpeg too old: install a current one |
+
 ## Revision jobs
 
 | Request | Do |
 |---|---|
 | Rename a chapter | edit `PARTS` in `plan.py`, rerun Step 5 (graphics only, skip `audio.sh`), `rm -rf out/work`, Step 6 |
 | Add/remove a cut | edit `CUTS`, `rm -rf out/work`, Step 6 |
+| Blur a moment | add it to `BLUR`, `rm -rf out/work`, Step 6 |
 | Audio only | rerun `audio.sh`, `rm -rf out/work`, Step 6 |
 | Chapter list only | `~/.icpc-venv/bin/python plan.py`, or read `out/chapters.txt` after Step 6 |
 

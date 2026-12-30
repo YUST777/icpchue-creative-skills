@@ -24,6 +24,11 @@ CUTS = [
     # (start_sec, end_sec),
 ]
 
+# Moments to blur (original seconds): full Meet window, participant list, private chat. Run findmeet.py.
+BLUR = [
+    # (start_sec, end_sec),
+]
+
 # Chapter parts: English title, pure Arabic title (Noto Kufi Arabic), 1-line subtitle, start second
 PARTS = [
     dict(

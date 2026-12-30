@@ -5,6 +5,7 @@ Usage:
     python3 assemble.py --only-part 1    # fast review render of Part 1 -> out/review_part1.mp4
 """
 import concurrent.futures
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -85,16 +86,25 @@ def _video_filter():
     return f"fps={FPS},scale=1920:1080:flags=lanczos,format=yuv420p"
 
 
+def _blur_filter(src_t, dur):
+    """Blur the plan.BLUR (original seconds) windows that fall inside this segment; overlays stay sharp."""
+    spans = [(max(0.0, a - src_t), min(dur, b - src_t)) for a, b in getattr(plan, "BLUR", [])]
+    on = "+".join(f"between(t,{x:.3f},{y:.3f})" for x, y in spans if y > x)
+    return f",gblur=sigma=40:steps=3:enable='{on}'" if on else ""
+
+
 def encode_one(k, s, n_total):
-    out = WORK / f"{k:03d}_{s['tag']}.mp4"
-    if out.exists():
-        return k, out
+    done = WORK / f"{k:03d}_{s['tag']}.mp4"
+    if done.exists():
+        return k, done
+    out = done.with_suffix(".part.mp4")  # renamed only when complete, so a killed render never leaves a reusable half piece
     if s["kind"] == "card":
         run(["ffmpeg", "-nostdin", "-y", "-loglevel", "error", "-ss", f"{s['src_t']:.4f}", "-i", CARDS,
              "-frames:v", s["n"], "-vf", f"fps={FPS},format=yuv420p", *ENC, "-threads", "4", out])
-        print(f"[{k + 1}/{n_total}] encoded {out.name}", flush=True)
-        return k, out
-    vf = _video_filter()
+        out.replace(done)
+        print(f"[{k + 1}/{n_total}] encoded {done.name}", flush=True)
+        return k, done
+    vf = _video_filter() + _blur_filter(s["src_t"], s["n"] / FPS)
     fades = ""
     if s["fade_in"]:
         dur_in = min(0.4, s["n"] / FPS)
@@ -113,15 +123,16 @@ def encode_one(k, s, n_total):
     else:
         run(["ffmpeg", "-nostdin", "-y", "-loglevel", "error", "-ss", f"{s['src_t']:.4f}", "-i", SRC,
              "-vf", vf + fades, "-frames:v", s["n"], *ENC, "-threads", "4", out])
-    print(f"[{k + 1}/{n_total}] encoded {out.name}", flush=True)
-    return k, out
+    out.replace(done)
+    print(f"[{k + 1}/{n_total}] encoded {done.name}", flush=True)
+    return k, done
 
 
 def encode_segments(segs):
     WORK.mkdir(parents=True, exist_ok=True)
     listing = [None] * len(segs)
     n_total = len(segs)
-    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as ex:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max(2, min(4, (os.cpu_count() or 4) // 2))) as ex:
         futures = [ex.submit(encode_one, k, s, n_total) for k, s in enumerate(segs)]
         for fut in concurrent.futures.as_completed(futures):
             k, out = fut.result()
